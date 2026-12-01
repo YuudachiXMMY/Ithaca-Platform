@@ -33,16 +33,16 @@ test.describe('Portal 首登数据处理告知（安省/PIPEDA 小窗）', () =>
     await expect(close).toBeVisible()
 
     // Until the user acts, the underlying page content is still gated (server requireConsent).
-    await expect(page.getByRole('heading', { name: '课表' })).toHaveCount(0)
+    // AppShell(侧边栏/顶栏)始终渲染,被 ConsentGate 遮住的只是 <main> 里的门户首页内容——
+    // 用"本周课表"面板标题(静态文案,不像问候语随时间变化)作为"内容已放行"的信号。
+    await expect(page.getByRole('heading', { name: '本周课表' })).toHaveCount(0)
 
     // Closing (×) = implied consent → acknowledgeConsent stamps consentedAt → router.refresh() reveals
     // the page. The modal is gone and the linked student's (studentB) schedule now renders.
     await close.click()
 
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: '课表' })).toBeVisible()
-    await expect(
-      page.getByTestId('schedule-card').filter({ hasText: `${seed.studentB.name} 的课表` }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: '本周课表' })).toBeVisible()
+    await expect(page.getByText(seed.studentB.name).first()).toBeVisible()
   })
 })

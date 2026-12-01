@@ -4,7 +4,9 @@ import { getAuthContext } from '@/auth/context'
 import { can } from '@/auth/authorize'
 import { isPortalRole } from '@/auth/portal'
 import { unreadCountForUserCore } from '@/lib/notification-core'
-import NavLinks from './_nav/nav-links'
+import { AppShell } from '@/components/shell/app-shell'
+import { AccountButton } from '@/components/shell/account-button'
+import { buildDashboardNav } from './_nav/nav-items'
 
 // UX-level guard ONLY. Real authorization is re-checked in every Server Action /
 // Route Handler / data fetch via requireAuthContext() + requirePermission().
@@ -29,17 +31,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   // 免得普通管理员看到一个点进去就被弹回 /dashboard 的死链。安全边界在 requireSiteAdmin()。
   const canManageSite = ctx.isPlatformAdmin
 
+  const nav = buildDashboardNav({ canManageUsers, canManageSite, unreadCount })
+
   return (
-    <div className="min-h-dvh">
-      <header className="flex flex-col gap-3 border-b border-neutral-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-base font-semibold">课程排课系统</h1>
-        <NavLinks
-          canManageUsers={canManageUsers}
-          canManageSite={canManageSite}
-          unreadCount={unreadCount}
-        />
-      </header>
-      <main className="p-6">{children}</main>
-    </div>
+    <AppShell nav={nav} title="课程排课系统" accountSlot={<AccountButton />}>
+      {children}
+    </AppShell>
   )
 }

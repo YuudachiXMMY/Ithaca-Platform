@@ -10,14 +10,13 @@ test.describe('Portal 学生视图', () => {
   test('学生登录态直达「课表」并看到本人课表卡片', async ({ page, seed }) => {
     await page.goto('/portal')
     await expect(page).toHaveURL(/\/portal/)
-    await expect(page.getByRole('heading', { name: '课表' })).toBeVisible()
+    // 侧边栏「课表」导航项始终渲染(与数据无关)。
+    await expect(page.getByRole('link', { name: '课表' })).toBeVisible()
 
     // Pre-consented → the consent gate is never rendered.
     await expect(page.getByRole('heading', { name: '数据处理告知与同意' })).toHaveCount(0)
 
-    // studentA's schedule card (data-testid=schedule-card, headed by "<name> 的课表").
-    await expect(
-      page.getByTestId('schedule-card').filter({ hasText: `${seed.studentA.name} 的课表` }),
-    ).toBeVisible()
+    // 新首页把学生姓名渲染进"下一节课"卡片或本周课表面板(取决于当天是否有排课)。
+    await expect(page.getByText(seed.studentA.name).first()).toBeVisible()
   })
 })
