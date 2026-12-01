@@ -6,7 +6,7 @@ export function NavSection({ label, items }: NavSectionData) {
   return (
     <div className="flex flex-col gap-1">
       {label && (
-        <p className="mb-1 hidden px-3 text-xs font-semibold uppercase tracking-wide text-ink-subtle lg:block">
+        <p className="text-ink-subtle mb-1 hidden px-3 text-xs font-semibold tracking-wide uppercase lg:block">
           {label}
         </p>
       )}

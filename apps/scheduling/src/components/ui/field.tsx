@@ -18,5 +18,5 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
 }
 
 export function Label({ className, ...props }: ComponentProps<'label'>) {
-  return <label className={cn('text-sm font-medium text-ink', className)} {...props} />
+  return <label className={cn('text-ink text-sm font-medium', className)} {...props} />
 }

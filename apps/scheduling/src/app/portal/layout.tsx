@@ -42,7 +42,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
           <AccountButton />
           <Link
             href="/privacy"
-            className="block px-5 py-3 text-xs text-ink-muted underline hover:text-ink"
+            className="text-ink-muted hover:text-ink block px-5 py-3 text-xs underline"
           >
             数据处理告知
           </Link>

@@ -23,7 +23,9 @@ const WEEKDAY_LABELS = ['一', '二', '三', '四', '五', '六', '日']
 
 export function flattenLessons(cards: PortalCard[]): LessonWithStudent[] {
   return cards
-    .flatMap((c) => c.lessons.map((l) => ({ ...l, studentId: c.studentId, studentName: c.studentName })))
+    .flatMap((c) =>
+      c.lessons.map((l) => ({ ...l, studentId: c.studentId, studentName: c.studentName })),
+    )
     .sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
 }
 
@@ -85,7 +87,10 @@ export function greetingPeriod(now: Date): string {
 }
 
 export function todayLabel(now: Date): string {
-  return DateTime.fromJSDate(now).setZone(APP_TIME_ZONE).setLocale('zh-CN').toFormat('yyyy年M月d日 cccc')
+  return DateTime.fromJSDate(now)
+    .setZone(APP_TIME_ZONE)
+    .setLocale('zh-CN')
+    .toFormat('yyyy年M月d日 cccc')
 }
 
 export function formatLessonTimeRange(lesson: FeedLesson): string {

@@ -35,7 +35,7 @@ export function AppShell({
       <div className="min-h-dvh md:ml-[var(--sidebar-width)]">
         <Topbar title={title} actionsSlot={actionsSlot} />
         {/* pb-24 给移动端固定底部 tab bar 留出空间;md 以上 tab bar 隐藏,恢复正常内距。 */}
-        <main className="mx-auto max-w-[1516px] px-5 pb-24 pt-8 md:px-9 md:pb-10">{children}</main>
+        <main className="mx-auto max-w-[1516px] px-5 pt-8 pb-24 md:px-9 md:pb-10">{children}</main>
       </div>
       <MobileNav items={mobileItems} />
     </div>

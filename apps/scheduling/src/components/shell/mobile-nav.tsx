@@ -22,7 +22,7 @@ export function MobileNav({ items }: { items: MobileNavItem[] }) {
   if (items.length === 0) return null
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-line bg-surface md:hidden">
+    <nav className="border-line bg-surface fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t md:hidden">
       {items.map(({ href, label, icon, activeMatch = 'exact', count }) => {
         const active = activeMatch === 'prefix' ? pathname.startsWith(href) : pathname === href
         return (
@@ -30,7 +30,9 @@ export function MobileNav({ items }: { items: MobileNavItem[] }) {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            aria-label={typeof count === 'number' && count > 0 ? `${label}（${count} 条未读）` : label}
+            aria-label={
+              typeof count === 'number' && count > 0 ? `${label}（${count} 条未读）` : label
+            }
             className={cn(
               'relative flex min-h-14 min-w-[72px] flex-col items-center justify-center gap-1 px-2 text-xs font-medium',
               active ? 'text-brand' : 'text-ink-muted',
@@ -41,7 +43,7 @@ export function MobileNav({ items }: { items: MobileNavItem[] }) {
             {typeof count === 'number' && count > 0 && (
               <span
                 aria-hidden
-                className="absolute right-3 top-2 h-1.5 w-1.5 rounded-full bg-critical"
+                className="bg-critical absolute top-2 right-3 h-1.5 w-1.5 rounded-full"
               />
             )}
           </Link>

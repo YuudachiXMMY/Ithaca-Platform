@@ -1,4 +1,15 @@
-import { Bell, BookOpen, CalendarClock, CalendarDays, CalendarRange, FileText, Globe, GraduationCap, UserCircle, Users } from 'lucide-react'
+import {
+  Bell,
+  BookOpen,
+  CalendarClock,
+  CalendarDays,
+  CalendarRange,
+  FileText,
+  Globe,
+  GraduationCap,
+  UserCircle,
+  Users,
+} from 'lucide-react'
 import type { NavEntry, NavSection } from '@/components/shell/nav-types'
 
 export function buildDashboardNav({
@@ -13,7 +24,12 @@ export function buildDashboardNav({
   const primary: NavEntry[] = [{ href: '/dashboard/schedule', label: '排课', icon: CalendarRange }]
 
   if (canManageUsers) {
-    primary.push({ href: '/dashboard/users', label: '用户管理', icon: Users, activeMatch: 'prefix' })
+    primary.push({
+      href: '/dashboard/users',
+      label: '用户管理',
+      icon: Users,
+      activeMatch: 'prefix',
+    })
   }
 
   // 教务工作台/课程/报告:原 nav-links.tsx 里视觉分组的一簇(课程/报告是教务工作台下的次要入口),
@@ -23,7 +39,12 @@ export function buildDashboardNav({
     { href: '/dashboard/teach', label: '教务工作台', icon: GraduationCap, activeMatch: 'prefix' },
     { href: '/dashboard/courses', label: '课程', icon: BookOpen, muted: true },
     { href: '/dashboard/reports', label: '报告', icon: FileText, muted: true },
-    { href: '/dashboard/reschedule', label: '改期申请', icon: CalendarClock, activeMatch: 'prefix' },
+    {
+      href: '/dashboard/reschedule',
+      label: '改期申请',
+      icon: CalendarClock,
+      activeMatch: 'prefix',
+    },
     {
       href: '/dashboard/notifications',
       label: '通知',

@@ -17,7 +17,13 @@ import type { PortalCard } from '@/app/portal/data'
 const NOW = new Date('2026-01-15T13:30:00Z')
 
 function lesson(id: string, startAtIso: string, endAtIso: string, location: string | null = null) {
-  return { id, title: `课节-${id}`, startAt: new Date(startAtIso), endAt: new Date(endAtIso), location }
+  return {
+    id,
+    title: `课节-${id}`,
+    startAt: new Date(startAtIso),
+    endAt: new Date(endAtIso),
+    location,
+  }
 }
 
 const cards: PortalCard[] = [
@@ -88,7 +94,11 @@ describe('home-view 派生函数', () => {
   it('lessonsInWeek 排除不在给定 7 天范围内的课节', () => {
     const flat = flattenLessons(cards)
     const days = currentWeekDays(NOW)
-    expect(lessonsInWeek(flat, days).map((l) => l.id).sort()).toEqual(['l1', 'l2'])
+    expect(
+      lessonsInWeek(flat, days)
+        .map((l) => l.id)
+        .sort(),
+    ).toEqual(['l1', 'l2'])
   })
 
   it('greetingPeriod 按 APP_TIME_ZONE 本地小时分三段', () => {

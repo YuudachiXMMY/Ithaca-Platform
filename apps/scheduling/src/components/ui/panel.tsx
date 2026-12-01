@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-md border border-line bg-surface shadow-sm', className)}>
+    <section className={cn('border-line bg-surface rounded-md border shadow-sm', className)}>
       {children}
     </section>
   )

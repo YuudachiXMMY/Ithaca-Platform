@@ -49,7 +49,7 @@ export function NavItem({
       {typeof count === 'number' && count > 0 && (
         <span
           aria-hidden
-          className="hidden rounded-pill bg-critical/10 px-1.5 text-xs font-semibold text-critical lg:inline"
+          className="rounded-pill bg-critical/10 text-critical hidden px-1.5 text-xs font-semibold lg:inline"
         >
           {count}
         </span>

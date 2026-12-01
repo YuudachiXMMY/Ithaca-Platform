@@ -66,7 +66,7 @@ export async function getPortalLearningProgress(ctx: AuthContext): Promise<Subje
     .filter((r) => r.statsSnapshot)
     .map((r) => ({
       key: `${r.studentId}:${r.sectionId ?? 'whole'}`,
-      label: r.sectionId ? labelBySection.get(r.sectionId) ?? r.sectionId : WHOLE_SCHEDULE_LABEL,
+      label: r.sectionId ? (labelBySection.get(r.sectionId) ?? r.sectionId) : WHOLE_SCHEDULE_LABEL,
       studentId: r.studentId,
       studentName: nameOf.get(r.studentId) ?? r.studentId,
       rate: r.statsSnapshot!.attendance.rate,

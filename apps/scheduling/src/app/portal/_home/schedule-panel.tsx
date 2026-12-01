@@ -21,9 +21,9 @@ export function SchedulePanel({
   selectedChild: string | null
 }) {
   return (
-    <section className="rounded-md border border-line bg-surface shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <h2 className="text-sm font-bold text-ink">本周课表</h2>
+    <section className="border-line bg-surface rounded-md border shadow-sm">
+      <div className="border-line flex items-center justify-between gap-3 border-b px-5 py-4">
+        <h2 className="text-ink text-sm font-bold">本周课表</h2>
       </div>
       <div className="flex gap-1.5 px-5 py-4">
         {days.map((day) => (
@@ -54,22 +54,24 @@ export function SchedulePanel({
           </Link>
         ))}
       </div>
-      <div className="border-t border-line px-5">
+      <div className="border-line border-t px-5">
         {lessons.length === 0 ? (
-          <p className="py-6 text-center text-sm text-ink-muted">这一天没有排课</p>
+          <p className="text-ink-muted py-6 text-center text-sm">这一天没有排课</p>
         ) : (
           <ul>
             {lessons.map((lesson) => (
               <li
                 key={lesson.id}
-                className="flex items-center gap-3 border-b border-line py-4 last:border-0"
+                className="border-line flex items-center gap-3 border-b py-4 last:border-0"
               >
-                <div className="w-14 shrink-0 text-xs text-ink-muted">
+                <div className="text-ink-muted w-14 shrink-0 text-xs">
                   {formatLessonTimeRange(lesson)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{lesson.title ?? '课节'}</p>
-                  <p className="truncate text-xs text-ink-muted">
+                  <p className="text-ink truncate text-sm font-semibold">
+                    {lesson.title ?? '课节'}
+                  </p>
+                  <p className="text-ink-muted truncate text-xs">
                     {lesson.studentName}
                     {lesson.location ? ` · ${lesson.location}` : ''}
                   </p>

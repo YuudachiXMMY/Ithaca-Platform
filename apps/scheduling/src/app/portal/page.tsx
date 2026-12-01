@@ -46,8 +46,8 @@ export default async function PortalPage({
   if (cards.length === 0) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-        <p className="font-display text-xl font-semibold text-ink">暂无关联学生</p>
-        <p className="mt-2 text-sm text-ink-muted">请联系机构为您关联学生账号。</p>
+        <p className="font-display text-ink text-xl font-semibold">暂无关联学生</p>
+        <p className="text-ink-muted mt-2 text-sm">请联系机构为您关联学生账号。</p>
       </div>
     )
   }
