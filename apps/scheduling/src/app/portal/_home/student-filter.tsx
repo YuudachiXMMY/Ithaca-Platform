@@ -17,6 +17,7 @@ export function StudentFilter({
     <div className="mb-5 flex flex-wrap gap-2">
       <Link
         href="/portal"
+        aria-current={!selectedChild ? 'page' : undefined}
         className={cn(
           'rounded-sm border px-3 py-1.5 text-xs font-medium transition',
           !selectedChild
@@ -30,6 +31,7 @@ export function StudentFilter({
         <Link
           key={card.studentId}
           href={`/portal?child=${card.studentId}`}
+          aria-current={selectedChild === card.studentId ? 'page' : undefined}
           className={cn(
             'rounded-sm border px-3 py-1.5 text-xs font-medium transition',
             selectedChild === card.studentId

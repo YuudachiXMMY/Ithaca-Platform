@@ -19,6 +19,37 @@ test.describe('退出登录', () => {
     await page.getByRole('button', { name: '退出登录', exact: true }).click()
     await expect(page).toHaveURL(/\/login/)
   })
+
+  // 回归测试:AppShell 的侧边栏(含退出登录)在 <768px 整体 hidden,MobileNav 只渲染导航链接。
+  // 窄屏用户必须能通过"账户"导航项到达 /dashboard/account 或 /portal/account 并在那里退出登录——
+  // 这两个账户页本来只有改密码表单,没有退出入口,是本次新增的修复点。
+  test.describe('窄屏(<768px)', () => {
+    test.use({ viewport: { width: 375, height: 800 } })
+
+    test('员工经移动端底部"账户"导航退出登录', async ({ page }) => {
+      const login = new LoginPage(page)
+      await login.goto()
+      await login.login(E2E_ACCOUNTS.owner.email, E2E_ACCOUNTS.owner.password)
+      await page.goto('/dashboard')
+
+      await page.getByRole('link', { name: '账户' }).click()
+      await expect(page).toHaveURL(/\/dashboard\/account/)
+      await page.getByRole('button', { name: '退出登录', exact: true }).click()
+      await expect(page).toHaveURL(/\/login/)
+    })
+
+    test('家长经移动端底部"账户"导航退出登录', async ({ page }) => {
+      const login = new LoginPage(page)
+      await login.goto()
+      await login.login(E2E_ACCOUNTS.parent.email, E2E_ACCOUNTS.parent.password)
+      await page.goto('/portal')
+
+      await page.getByRole('link', { name: '账户' }).click()
+      await expect(page).toHaveURL(/\/portal\/account/)
+      await page.getByRole('button', { name: '退出登录', exact: true }).click()
+      await expect(page).toHaveURL(/\/login/)
+    })
+  })
 })
 
 test.describe('未登录访问受保护路由被重定向', () => {
