@@ -29,6 +29,7 @@ const stu1 = 'stu_dh_1'
 const stu2 = 'stu_dh_2'
 const stuB = 'stu_dh_b'
 const stuCo = 'stu_dh_co' // 同时在读于 A1(teacherA)与 B1(teacherB)
+const stuSelfCreated = 'stu_dh_self_created' // createdBy=teacherA，无任何 enrollment（AZ3）
 
 const ctxA: AuthContext = {
   tenantId: org,
@@ -57,6 +58,7 @@ const rptStu2Approved = 'rpt_dh_stu2_approved' // 已定稿——排除
 const rptStuBDraft = 'rpt_dh_stub_draft' // teacherB 班级学生——不应出现
 const rptStu1WholeDraft = 'rpt_dh_stu1_whole' // sectionId=null 的"全程"报告草稿——应出现
 const rptCoEnrolledDraft = 'rpt_dh_co_draft' // stuCo 的草稿，sectionId 挂在 B1——按名单归属仍应出现
+const rptSelfCreatedDraft = 'rpt_dh_self_created' // stuSelfCreated 的草稿——AZ3：即便无 enrollment 仍应出现
 
 const cleanup = async () => {
   await db.delete(attendance).where(eq(attendance.tenantId, org))
@@ -84,6 +86,7 @@ beforeAll(async () => {
     { id: stu2, tenantId: org, name: '学生二' },
     { id: stuB, tenantId: org, name: '学生B' },
     { id: stuCo, tenantId: org, name: '学生共读' },
+    { id: stuSelfCreated, tenantId: org, name: '学生自建', createdBy: teacherA },
   ])
   await db.insert(enrollment).values([
     { tenantId: org, studentId: stu1, sectionId: sA1, status: 'active' },
@@ -227,6 +230,15 @@ beforeAll(async () => {
       rubricVersion: 'v1',
       updatedAt: day(-3),
     },
+    {
+      id: rptSelfCreatedDraft,
+      tenantId: org,
+      studentId: stuSelfCreated,
+      sectionId: null, // stuSelfCreated 没有任何 enrollment，报告本身也没法挂在某个班级下
+      status: 'draft',
+      rubricVersion: 'v1',
+      updatedAt: day(-4),
+    },
   ])
 })
 
@@ -247,12 +259,13 @@ describe('getAttendanceTodo —— 排除无名单课次、已全部录完的课
   })
 })
 
-describe('getReportDrafts —— 只含本人班级在读名单下的草稿，按最近编辑时间倒序', () => {
+describe('getReportDrafts —— 只含本人班级在读名单（含 AZ3 自建学生）下的草稿，按最近编辑时间倒序', () => {
   it('排除已定稿报告与 B1 独占学生的草稿，按 updatedAt 倒序', async () => {
     const rows = await getReportDrafts(ctxA, [sA1, sA2])
     expect(rows.map((r) => r.reportId)).toEqual([
       rptStu1DraftNew,
       rptStu1WholeDraft,
+      rptSelfCreatedDraft,
       rptStu1DraftOld,
     ])
   })
@@ -271,17 +284,23 @@ describe('跨教师越权', () => {
   })
 
   // 函数自身的归属校验(不只是依赖调用方传对了 sectionIds):即便直接用 teacherA 的 ctx 配上
-  // teacherB 的班级 id 去调,三个函数也必须各自与 sectionIdsForActor(ctx) 取交集后返回空——不能
-  // 只靠 dashboard/page.tsx 这一个调用方传参正确来兜底。
-  it('即便显式传入教师B的班级 id，三个函数都各自过滤为空（不只信调用方传来的 sectionIds）', async () => {
+  // teacherB 的班级 id 去调,getUpcomingLessons/getAttendanceTodo 这两个按 sectionId 过滤的函数
+  // 也必须各自与 sectionIdsForActor(ctx) 取交集后返回空——不能只靠 dashboard/page.tsx 这一个调用方
+  // 传参正确来兜底。
+  it('即便显式传入教师B的班级 id，按 sectionId 过滤的两个函数都返回空（不只信调用方传来的 sectionIds）', async () => {
     const upcoming = await getUpcomingLessons(ctxA, [sB1], { from: now, to: day(7) })
     expect(upcoming).toEqual([])
 
     const todo = await getAttendanceTodo(ctxA, [sB1], now)
     expect(todo).toEqual([])
+  })
 
+  // getReportDrafts 不一样:AZ3 自建学生的可见性是按 ctx.userId 判定,与传入的 sectionIds 无关——
+  // 传教师B的班级 id 不会让 teacherA 看到 teacherB 的学生草稿,但 teacherA 自己创建的学生草稿
+  // 仍然会出现,这不是越权,是 sectionIds 过滤本来就管不到这一支。
+  it('传入教师B的班级 id 时，getReportDrafts 仍只返回 teacherA 自建学生的草稿（非越权）', async () => {
     const drafts = await getReportDrafts(ctxA, [sB1])
-    expect(drafts).toEqual([])
+    expect(drafts.map((r) => r.reportId)).toEqual([rptSelfCreatedDraft])
   })
 })
 
@@ -301,6 +320,17 @@ describe('getReportDrafts —— 按在读名单归属的既有行为（与 getS
       const rows = await getReportDrafts(ctxA, [sA1, sA2, sA3])
       const coTaught = rows.find((r) => r.reportId === rptCoEnrolledDraft)
       expect(coTaught).toBeDefined()
+    },
+  )
+
+  it(
+    'AZ3：老师自己创建但还没选课的学生，其草稿仍会出现——与 studentIdsForActor 的口径保持一致，' +
+      '否则这类学生的草稿会出现在 /dashboard/reports 却在首页待办卡片里静默消失',
+    async () => {
+      const rows = await getReportDrafts(ctxA, [sA1, sA2])
+      const selfCreated = rows.find((r) => r.reportId === rptSelfCreatedDraft)
+      expect(selfCreated).toBeDefined()
+      expect(selfCreated?.studentId).toBe(stuSelfCreated)
     },
   )
 })

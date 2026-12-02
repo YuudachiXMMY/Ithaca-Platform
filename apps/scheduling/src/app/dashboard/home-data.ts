@@ -174,19 +174,28 @@ export async function getAttendanceTodo(
 }
 
 // 路线图阶段一 ·「按最近编辑时间排序的报告草稿」。scope 与既有 getSectionReports/
-// getReportsPageData 一致——按在读名单归属，不按报告的 sectionId（报告可能是 sectionId=null 的
-// "全程"报告，也可能由另一位共同授课的老师创建），发布后(approved)即从结果中消失。
+// getReportsPageData（底层都是 studentIdsForActor）一致——按在读名单归属，不按报告的 sectionId
+// （报告可能是 sectionId=null 的"全程"报告，也可能由另一位共同授课的老师创建），发布后(approved)
+// 即从结果中消失。AZ3：studentIdsForActor 在"在读名单"之外还 UNION 了"本人创建但还没选课的学生"
+// （student:create 插入时不带 enrollment，否则这类学生对创建者永久不可见）——这里同样要 UNION
+// 上这一支，否则这类学生的报告草稿会出现在 /dashboard/reports 却在首页待办卡片里静默消失。
 export async function getReportDrafts(
   ctx: AuthContext,
   sectionIds: string[],
 ): Promise<ReportDraftItem[]> {
   const ids = await ownedSubset(ctx, sectionIds)
-  if (ids.length === 0) return []
-  const rosterRows = await forTenant(ctx).select(
-    enrollment,
-    and(inArray(enrollment.sectionId, ids), eq(enrollment.status, 'active')),
-  )
-  const studentIds = [...new Set(rosterRows.map((r) => r.studentId))]
+  const [rosterRows, createdRows] = await Promise.all([
+    ids.length > 0
+      ? forTenant(ctx).select(
+          enrollment,
+          and(inArray(enrollment.sectionId, ids), eq(enrollment.status, 'active')),
+        )
+      : Promise.resolve([]),
+    forTenant(ctx).select(student, eq(student.createdBy, ctx.userId)),
+  ])
+  const studentIds = [
+    ...new Set([...rosterRows.map((r) => r.studentId), ...createdRows.map((s) => s.id)]),
+  ]
   if (studentIds.length === 0) return []
 
   const rows = await forTenant(ctx).select(

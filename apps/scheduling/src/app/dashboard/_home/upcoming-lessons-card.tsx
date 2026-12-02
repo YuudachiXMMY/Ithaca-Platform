@@ -1,13 +1,6 @@
 import Link from 'next/link'
-import { DateTime } from 'luxon'
-import { APP_TIME_ZONE } from '@/lib/timezone'
 import type { UpcomingLesson } from '../home-data'
-
-const ZONE = APP_TIME_ZONE
-
-function fmt(d: Date) {
-  return DateTime.fromJSDate(d, { zone: 'utc' }).setZone(ZONE)
-}
+import { toAppZone } from './format'
 
 export function UpcomingLessonsCard({ lessons }: { lessons: UpcomingLesson[] }) {
   return (
@@ -20,8 +13,8 @@ export function UpcomingLessonsCard({ lessons }: { lessons: UpcomingLesson[] }) 
       ) : (
         <ul className="divide-line divide-y">
           {lessons.map((l) => {
-            const s = fmt(l.startAt)
-            const e = fmt(l.endAt)
+            const s = toAppZone(l.startAt)
+            const e = toAppZone(l.endAt)
             return (
               <li key={l.id}>
                 <Link

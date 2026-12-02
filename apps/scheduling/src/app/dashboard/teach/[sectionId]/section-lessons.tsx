@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { DateTime } from 'luxon'
 import LessonDetail from '@/app/dashboard/schedule/lesson-detail'
@@ -70,10 +70,21 @@ export default function SectionLessons({
   notes: Record<string, LessonNoteRow>
   canManage: boolean
 }) {
-  // 首页待办卡片带 ?lesson= 深链过来时,挂载即展开对应课次的 LessonDetail 抽屉——仅取初始值一次:
-  // page.tsx 的 key 已经把 sectionId/tab 都纳入,切 tab/切班级会重挂载,这里不需要再响应式同步。
+  // 首页待办卡片带 ?lesson= 深链过来时,挂载即展开对应课次的 LessonDetail 抽屉。page.tsx 的 Suspense
+  // key 没有把 lesson 纳入(切 tab/切班级才会重挂载),所以单靠挂载时取一次初始值不够保险——如果将来
+  // 出现"同 section/tab 下只换 lesson 参数"的同页导航(例如抽屉里加"下一节"按钮),组件不会重挂载,
+  // 惰性初始值也不会重新求值。下面这个 effect 用 ref 记录"已经同步过的 URL 值",在 sp 真的变化时才
+  // 响应式更新 openId,同时不会在用户主动关闭抽屉(setOpenId(null)但 URL 未变)时把它重新弹开。
   const sp = useSearchParams()
   const [openId, setOpenId] = useState<string | null>(() => sp.get('lesson'))
+  const syncedLessonParam = useRef(sp.get('lesson'))
+  useEffect(() => {
+    const urlLesson = sp.get('lesson')
+    if (urlLesson !== syncedLessonParam.current) {
+      syncedLessonParam.current = urlLesson
+      setOpenId(urlLesson)
+    }
+  }, [sp])
   const [editId, setEditId] = useState<string | null>(null)
   const [notesOpenId, setNotesOpenId] = useState<string | null>(null)
   const [start, setStart] = useState('')

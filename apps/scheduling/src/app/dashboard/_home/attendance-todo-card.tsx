@@ -1,13 +1,6 @@
 import Link from 'next/link'
-import { DateTime } from 'luxon'
-import { APP_TIME_ZONE } from '@/lib/timezone'
 import type { AttendanceTodoItem } from '../home-data'
-
-const ZONE = APP_TIME_ZONE
-
-function fmt(d: Date) {
-  return DateTime.fromJSDate(d, { zone: 'utc' }).setZone(ZONE)
-}
+import { toAppZone } from './format'
 
 export function AttendanceTodoCard({ items }: { items: AttendanceTodoItem[] }) {
   return (
@@ -20,7 +13,7 @@ export function AttendanceTodoCard({ items }: { items: AttendanceTodoItem[] }) {
       ) : (
         <ul className="divide-line divide-y">
           {items.map((it) => {
-            const s = fmt(it.startAt)
+            const s = toAppZone(it.startAt)
             return (
               <li key={it.lessonId}>
                 <Link
