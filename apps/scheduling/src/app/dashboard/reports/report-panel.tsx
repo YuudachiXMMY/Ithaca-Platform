@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createReportDraft, type ReportResult } from './actions'
 import { acknowledgeCrossBorderAi } from './consent-actions'
@@ -12,11 +12,15 @@ export default function ReportPanel({
   students,
   reports,
   readOnly = false,
+  highlightReportId,
 }: {
   students: StudentOption[]
   reports: ReportRow[]
   // B16: 由 page.tsx 依 report:update 权限计算并下传；只读时隐藏生成表单、锁定每条报告的编辑/批准 UI。
   readOnly?: boolean
+  // 老师首页「报告草稿」待办卡片带 ?report= 深链过来时,挂载后滚动到并高亮这一条——报告本身在
+  // ReportItem 里始终是可编辑态,不需要再有一个"打开"的步骤。
+  highlightReportId?: string
 }) {
   const [pending, startTransition] = useTransition()
   const [err, setErr] = useState<string | null>(null)
@@ -25,6 +29,17 @@ export default function ReportPanel({
   const [needsAck, setNeedsAck] = useState(false)
   const router = useRouter()
   const nameOf = new Map(students.map((s) => [s.id, s.name]))
+
+  useEffect(() => {
+    if (!highlightReportId) return
+    const el = document.getElementById(`report-${highlightReportId}`)
+    if (!el) return
+    el.scrollIntoView({ block: 'center' })
+    // 只滚动过去但没有任何视觉差异,在长列表里等于没找到——短暂加一圈高亮框,2 秒后自动退场。
+    el.classList.add('ring-2', 'ring-brand')
+    const timer = setTimeout(() => el.classList.remove('ring-2', 'ring-brand'), 2000)
+    return () => clearTimeout(timer)
+  }, [highlightReportId])
 
   // generate-form state
   const [studentId, setStudentId] = useState(students[0]?.id ?? '')

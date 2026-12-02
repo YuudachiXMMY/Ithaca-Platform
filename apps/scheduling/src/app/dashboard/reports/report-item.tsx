@@ -39,7 +39,10 @@ export function ReportItem({
     report.periodStart && report.periodEnd ? `${report.periodStart} ~ ${report.periodEnd}` : '—'
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-neutral-200 px-4 py-3 tabular-nums shadow-sm">
+    <li
+      id={`report-${report.id}`}
+      className="flex flex-col gap-3 rounded-lg border border-neutral-200 px-4 py-3 tabular-nums shadow-sm"
+    >
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           <span className="text-sm font-medium">{report.title || `${studentName} 进度报告`}</span>

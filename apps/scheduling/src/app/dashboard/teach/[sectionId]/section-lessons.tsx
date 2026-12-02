@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { DateTime } from 'luxon'
 import LessonDetail from '@/app/dashboard/schedule/lesson-detail'
 import {
@@ -70,7 +70,10 @@ export default function SectionLessons({
   notes: Record<string, LessonNoteRow>
   canManage: boolean
 }) {
-  const [openId, setOpenId] = useState<string | null>(null)
+  // 首页待办卡片带 ?lesson= 深链过来时,挂载即展开对应课次的 LessonDetail 抽屉——仅取初始值一次:
+  // page.tsx 的 key 已经把 sectionId/tab 都纳入,切 tab/切班级会重挂载,这里不需要再响应式同步。
+  const sp = useSearchParams()
+  const [openId, setOpenId] = useState<string | null>(() => sp.get('lesson'))
   const [editId, setEditId] = useState<string | null>(null)
   const [notesOpenId, setNotesOpenId] = useState<string | null>(null)
   const [start, setStart] = useState('')
