@@ -14,7 +14,10 @@ test.describe('RBAC — 教职工可访问 /dashboard', () => {
     test('teacher 登录态可进入 /dashboard 且不被重定向', async ({ page }) => {
       await page.goto('/dashboard')
       await expect(page).toHaveURL(/\/dashboard/)
-      await expect(page.getByRole('heading', { name: '仪表盘' })).toBeVisible()
+      // Figma 路线图阶段一:section-scoped 角色(teacher/assistant)的首页标题是「我的教学待办」,
+      // 不再是全租户角色才有的「仪表盘」占位——这里只断言路由层行为(能进、不被重定向),
+      // 文案断言跟着实际渲染分支走。
+      await expect(page.getByRole('heading', { name: '我的教学待办' })).toBeVisible()
     })
   })
 
