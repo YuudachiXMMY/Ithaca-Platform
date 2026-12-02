@@ -7,6 +7,8 @@ import {
   unenrollStudent,
   listSectionEnrollments,
 } from '../schedule/enrollment-actions'
+import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/field'
 
 interface StudentOption {
   id: string
@@ -94,58 +96,49 @@ export default function SectionRoster({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className="shrink-0 rounded border border-neutral-300 px-2 py-1 text-neutral-700 hover:bg-neutral-50"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         管理学生
-      </button>
+      </Button>
     )
   }
 
   return (
-    <div className="mt-1 flex w-full flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 shadow-sm">
+    <div className="border-line bg-page mt-1 flex w-full flex-col gap-2 rounded-md border p-3 shadow-sm">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-neutral-700 tabular-nums">
+        <span className="text-ink-muted text-xs font-medium tabular-nums">
           在读学生 {enrolledIds.length}/{capacity}
         </span>
         {!embedded && (
           <button
             type="button"
-            className="text-xs text-neutral-500 hover:text-neutral-700"
+            className="text-ink-subtle hover:text-ink text-xs"
             onClick={() => setOpen(false)}
           >
             收起
           </button>
         )}
       </div>
-      {!loaded && <p className="text-xs text-neutral-500">加载中…</p>}
+      {!loaded && <p className="text-ink-subtle text-xs">加载中…</p>}
       {loaded && enrolledIds.length === 0 && (
-        <p className="text-xs text-neutral-400">暂无在读学生</p>
+        <p className="text-ink-subtle text-xs">暂无在读学生</p>
       )}
       <ul className="flex flex-col gap-1">
         {enrolledIds.map((id) => (
-          <li key={id} className="flex items-center justify-between text-xs text-neutral-700">
+          <li key={id} className="text-ink-muted flex items-center justify-between text-xs">
             <span>{nameById.get(id) ?? id}</span>
             {!readOnly && (
-              <button
-                type="button"
-                disabled={pending}
-                className="rounded border border-red-300 px-2 py-1 text-red-600 hover:bg-red-50 disabled:opacity-50"
-                onClick={() => remove(id)}
-              >
+              <Button variant="critical" disabled={pending} onClick={() => remove(id)}>
                 移除
-              </button>
+              </Button>
             )}
           </li>
         ))}
       </ul>
       {!readOnly && (
         <div className="flex gap-2">
-          <select
+          <Select
             aria-label="选择学生"
-            className="flex-1 rounded border border-neutral-300 px-2 py-1 text-xs"
+            className="flex-1"
             value={pick}
             onChange={(e) => setPick(e.target.value)}
           >
@@ -155,18 +148,13 @@ export default function SectionRoster({
                 {s.name}
               </option>
             ))}
-          </select>
-          <button
-            type="button"
-            disabled={pending || !pick}
-            className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-            onClick={add}
-          >
+          </Select>
+          <Button disabled={pending || !pick} onClick={add}>
             添加
-          </button>
+          </Button>
         </div>
       )}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-critical text-xs">{error}</p>}
     </div>
   )
 }
