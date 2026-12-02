@@ -193,7 +193,7 @@ describe('progress reports — DB integration (report-core + report-data)', () =
     // Figma 路线图阶段二:发布时通知该学生的家长/学生账号——之前这个事件完全没有通知覆盖。
     const [notified] = (await forTenant(ctx).select(
       notification,
-      eq(notification.dedupeKey, `report:${draft.id}:${studentId}`),
+      eq(notification.dedupeKey, `report:${draft.id}:${studentId}:${parentUserId}`),
     )) as (typeof notification.$inferSelect)[]
     expect(notified.userId).toBe(parentUserId)
     expect(notified.type).toBe('report_published')
@@ -280,5 +280,95 @@ describe('progress reports — DB integration (report-core + report-data)', () =
     const seen = (await forTenant(otherCtx).findById(progressReport, draft.id)) as unknown
     expect(seen).toBeNull()
     await expect(updateReportNarrativeCore(otherCtx, draft.id, 'x')).rejects.toThrow('报告不存在')
+  })
+})
+
+describe('approveReportCore —— 回归:同一个学生关联两个门户账号时，两边都要收到 report_published 通知', () => {
+  const org2 = 'org_report_multi_link'
+  const userId2 = 'user_report_multi_link'
+  const parentUserIdA = 'parent_report_multi_link_a'
+  const parentUserIdB = 'parent_report_multi_link_b'
+  let student2: string
+  let section2: string
+
+  const cleanup2 = async () => {
+    await db.delete(notification).where(eq(notification.tenantId, org2))
+    await db.delete(progressReport).where(eq(progressReport.tenantId, org2))
+    await db.delete(portalLink).where(eq(portalLink.tenantId, org2))
+    await db.delete(enrollment).where(eq(enrollment.tenantId, org2))
+    await db.delete(classSection).where(eq(classSection.tenantId, org2))
+    await db.delete(course).where(eq(course.tenantId, org2))
+    await db.delete(student).where(eq(student.tenantId, org2))
+    await db.delete(member).where(eq(member.organizationId, org2))
+    await db.delete(organization).where(eq(organization.id, org2))
+    await db.delete(user).where(inArray(user.id, [userId2, parentUserIdA, parentUserIdB]))
+  }
+
+  beforeAll(async () => {
+    await cleanup2()
+    const now = new Date()
+    await db
+      .insert(organization)
+      .values({ id: org2, name: 'R-multi', slug: 'r-multi', createdAt: now })
+    await db.insert(user).values([
+      { id: userId2, name: 'T2', email: 'r-multi@t.com', emailVerified: true },
+      { id: parentUserIdA, name: 'PA', email: 'r-multi-a@t.com', emailVerified: true },
+      { id: parentUserIdB, name: 'PB', email: 'r-multi-b@t.com', emailVerified: true },
+    ])
+    await db
+      .insert(member)
+      .values({
+        id: 'm_r_multi',
+        organizationId: org2,
+        userId: userId2,
+        role: 'owner',
+        createdAt: now,
+      })
+    await acknowledgeCrossBorderAiCore(ctxFor(org2, userId2))
+
+    const ctx2 = ctxFor(org2, userId2)
+    const [c] = (await forTenant(ctx2).insert(course, { title: '数学' })) as { id: string }[]
+    const [sec] = (await forTenant(ctx2).insert(classSection, {
+      courseId: c.id,
+      teacherId: userId2,
+      capacity: 1,
+    })) as { id: string }[]
+    section2 = sec.id
+    const [st] = (await forTenant(ctx2).insert(student, { name: '小华' })) as { id: string }[]
+    student2 = st.id
+    await forTenant(ctx2).insert(enrollment, {
+      studentId: student2,
+      sectionId: section2,
+      status: 'active',
+    })
+    // 同一个孩子关联两个门户账号——portalLink 唯一约束是 (tenant, student, user)，这是合法场景。
+    await forTenant(ctx2).insert(portalLink, {
+      studentId: student2,
+      userId: parentUserIdA,
+      relationship: 'parent',
+    })
+    await forTenant(ctx2).insert(portalLink, {
+      studentId: student2,
+      userId: parentUserIdB,
+      relationship: 'parent',
+    })
+  })
+  afterAll(cleanup2)
+
+  it('两个关联账号都收到 report_published 通知，dedupeKey 各自独立(含 userId)', async () => {
+    const ctx2 = ctxFor(org2, userId2)
+    const draft = await createReportDraftCore(ctx2, {
+      studentId: student2,
+      periodStart: WINDOW.from,
+      periodEnd: WINDOW.to,
+    })
+    await approveReportCore(ctx2, draft.id)
+
+    const rows = (await forTenant(ctx2).select(
+      notification,
+      eq(notification.type, 'report_published'),
+    )) as (typeof notification.$inferSelect)[]
+    expect(rows.map((r) => r.userId).sort()).toEqual([parentUserIdA, parentUserIdB].sort())
+    expect(new Set(rows.map((r) => r.dedupeKey)).size).toBe(2)
   })
 })

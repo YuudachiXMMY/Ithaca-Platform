@@ -220,7 +220,10 @@ async function resolvePortalUsersForStudent(
 // upsertSharedNoteCore 检测到 internal→shared 这次真实转换时调用一次；常规编辑(仍是 shared)不应
 //重复提醒，所以转换判断留在调用方，这里只管「已确定要通知」之后的落库 + best-effort push。一节课可能
 // 有多个在读学生（甚至同一家长的多个孩子都在读），所以按「在读学生」逐个解析 portalLink 用户，每个
-// (学生, 家长/学生账号) 一条，dedupeKey 以 lessonId+studentId 为粒度。
+// (学生, 家长/学生账号) 一条，dedupeKey 以 lessonId+studentId+userId 为粒度——必须带上 userId：
+// 同一个学生可以关联多个门户账号(如父母双方各自开通家长号)，dedupeKey 的唯一约束是
+// (tenant, dedupeKey)，不含 userId 的话第二个账号的插入会被第一个账号的那次"去重"命中，
+// 静默收不到通知(安全审查 2026-12-02 发现)。
 export async function notifyNoteSharedCore(ctx: AuthContext, lessonRow: LessonRow): Promise<void> {
   const title = '课堂笔记已共享'
   const body = `课节:${fmtLessonTime(lessonRow.startAt)}`
@@ -239,7 +242,7 @@ export async function notifyNoteSharedCore(ctx: AuthContext, lessonRow: LessonRo
         url: '/portal/notes',
         lessonId: lessonRow.id,
         studentId: e.studentId,
-        dedupeKey: `note:${lessonRow.id}:${e.studentId}`,
+        dedupeKey: `note:${lessonRow.id}:${e.studentId}:${userId}`,
       })
       if (created) {
         try {
@@ -255,6 +258,7 @@ export async function notifyNoteSharedCore(ctx: AuthContext, lessonRow: LessonRo
 // Figma 路线图阶段二：报告定稿(approved)时通知家长/学生——之前这个事件也完全没有通知覆盖。只在
 // approveReportCore 把状态从 draft 转为 approved 的那一次调用（该转换本身已经是一次性的——
 // approveReportCore 对已 approved 的报告会先报错，不会重入），因此这里不需要再做转换判断。
+// dedupeKey 同样必须带上 userId，理由见 notifyNoteSharedCore 上的注释。
 export async function notifyReportPublishedCore(
   ctx: AuthContext,
   report: { id: string; studentId: string },
@@ -268,7 +272,7 @@ export async function notifyReportPublishedCore(
       title,
       url: '/portal/reports',
       studentId: report.studentId,
-      dedupeKey: `report:${report.id}:${report.studentId}`,
+      dedupeKey: `report:${report.id}:${report.studentId}:${userId}`,
     })
     if (created) {
       try {

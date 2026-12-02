@@ -175,13 +175,13 @@ describe('upsertSharedNoteCore —— Figma 路线图阶段二:internal→shared
       and(eq(notification.userId, parentUserId), eq(notification.type, 'note_shared')),
     )) as (typeof notification.$inferSelect)[]
 
-  it('首次建行且直接 visibility=shared → 通知在读学生的家长，dedupeKey=note:lessonId:studentId', async () => {
+  it('首次建行且直接 visibility=shared → 通知在读学生的家长，dedupeKey=note:lessonId:studentId:userId', async () => {
     await upsertSharedNoteCore(ctx, { lessonId: l1, body: '笔记', visibility: 'shared' })
     const rows = await notifications()
     expect(rows.length).toBe(1)
     expect(rows[0].studentId).toBe(studentId)
     expect(rows[0].lessonId).toBe(l1)
-    expect(rows[0].dedupeKey).toBe(`note:${l1}:${studentId}`)
+    expect(rows[0].dedupeKey).toBe(`note:${l1}:${studentId}:${parentUserId}`)
   })
 
   it('已是 shared 状态下的常规编辑不重复提醒', async () => {
@@ -194,5 +194,67 @@ describe('upsertSharedNoteCore —— Figma 路线图阶段二:internal→shared
     expect((await notifications()).length).toBe(1) // 收回不触发通知
     await upsertSharedNoteCore(ctx, { lessonId: l1, body: '再次公开', visibility: 'shared' })
     expect((await notifications()).length).toBe(1) // 第二次转换撞上同一个 dedupeKey，不新增
+  })
+})
+
+describe('upsertSharedNoteCore —— 回归:同一个学生关联两个门户账号时，两边都要收到通知', () => {
+  const parentUserId2 = 'parent_lncore_2'
+
+  beforeAll(async () => {
+    await cleanup()
+    await db.delete(user).where(eq(user.id, parentUserId2))
+    const now = new Date()
+    await db.insert(organization).values({ id: org, name: 'LN', slug: 'ln-core', createdAt: now })
+    await db.insert(user).values([
+      { id: userId, name: 'T', email: 'ln@t.com', emailVerified: true },
+      { id: parentUserId, name: 'P', email: 'ln-parent@t.com', emailVerified: true },
+      { id: parentUserId2, name: 'P2', email: 'ln-parent2@t.com', emailVerified: true },
+    ])
+    await db
+      .insert(member)
+      .values({ id: 'm_lncore', organizationId: org, userId, role: 'owner', createdAt: now })
+    const [c] = (await forTenant(ctx).insert(course, { title: '物理' })) as { id: string }[]
+    const [sec] = (await forTenant(ctx).insert(classSection, {
+      courseId: c.id,
+      teacherId: userId,
+      capacity: 2,
+    })) as { id: string }[]
+    sectionId = sec.id
+    const [le] = (await forTenant(ctx).insert(lesson, {
+      sectionId,
+      teacherId: userId,
+      startAt: at(10),
+      endAt: at(11),
+    })) as { id: string }[]
+    l1 = le.id
+    const [st] = (await forTenant(ctx).insert(student, { name: '小明' })) as { id: string }[]
+    studentId = st.id
+    await forTenant(ctx).insert(enrollment, { studentId, sectionId, status: 'active' })
+    // 同一个孩子关联两个门户账号(如父母双方各自开通家长号)—— portalLink 的唯一约束是
+    // (tenant, student, user) 三元组，这是合法场景。
+    await forTenant(ctx).insert(portalLink, {
+      studentId,
+      userId: parentUserId,
+      relationship: 'parent',
+    })
+    await forTenant(ctx).insert(portalLink, {
+      studentId,
+      userId: parentUserId2,
+      relationship: 'parent',
+    })
+  })
+  afterAll(async () => {
+    await cleanup()
+    await db.delete(user).where(eq(user.id, parentUserId2))
+  })
+
+  it('两个关联账号都收到 note_shared 通知，dedupeKey 各自独立(含 userId)', async () => {
+    await upsertSharedNoteCore(ctx, { lessonId: l1, body: '笔记', visibility: 'shared' })
+    const rows = (await forTenant(ctx).select(
+      notification,
+      and(eq(notification.lessonId, l1), eq(notification.type, 'note_shared')),
+    )) as (typeof notification.$inferSelect)[]
+    expect(rows.map((r) => r.userId).sort()).toEqual([parentUserId, parentUserId2].sort())
+    expect(new Set(rows.map((r) => r.dedupeKey)).size).toBe(2) // 两条 dedupeKey 互不相同
   })
 })
