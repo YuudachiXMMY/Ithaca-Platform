@@ -14,11 +14,9 @@ export default function SectionDangerZone({ sectionId }: { sectionId: string }) 
   const [err, setErr] = useState<string | null>(null)
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-red-200 p-4">
-      <h3 className="text-sm font-medium text-red-700">危险操作</h3>
-      <p className="text-xs text-neutral-500">
-        取消本班级全部未来课节；已上的课节与出勤记录会保留。
-      </p>
+    <div className="border-critical/30 flex flex-col gap-2 rounded-lg border p-4">
+      <h3 className="text-critical text-sm font-medium">危险操作</h3>
+      <p className="text-ink-muted text-xs">取消本班级全部未来课节；已上的课节与出勤记录会保留。</p>
       <div className="flex items-center gap-2">
         <InlineConfirm
           danger
@@ -43,19 +41,19 @@ export default function SectionDangerZone({ sectionId }: { sectionId: string }) 
           }
         />
         {flash && (
-          <span aria-live="polite" className="text-xs text-green-700">
+          <span aria-live="polite" className="text-success text-xs">
             {flash}
           </span>
         )}
         {err && (
-          <span aria-live="polite" className="text-xs text-red-600">
+          <span aria-live="polite" className="text-critical text-xs">
             {err}
           </span>
         )}
       </div>
 
-      <div className="mt-2 border-t border-red-100 pt-2">
-        <p className="mb-2 text-xs text-neutral-500">
+      <div className="border-critical/20 mt-2 border-t pt-2">
+        <p className="text-ink-muted mb-2 text-xs">
           归档本班级：从课程与班级列表中隐藏；课节、出勤与报告都会保留，可随时在侧栏「已归档班级」中恢复。
         </p>
         <div className="flex items-center gap-2">

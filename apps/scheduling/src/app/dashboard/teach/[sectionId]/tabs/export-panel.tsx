@@ -15,11 +15,11 @@ export default async function ExportPanel({ sectionId }: { sectionId: string }) 
   const canShare = can(ctx.role, { lesson: ['read'] })
   const share = canShare ? await getActiveSectionShare(ctx, sectionId) : null
   const linkClass =
-    'rounded border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50'
+    'rounded border border-line-strong px-3 py-1.5 text-sm text-ink hover:bg-brand-50'
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-neutral-500">按班级批量导出课表或已定稿报告（ZIP）。</p>
+      <p className="text-ink-muted text-xs">按班级批量导出课表或已定稿报告（ZIP）。</p>
       <div className="flex flex-wrap gap-3">
         {canExportSchedule && (
           <a href={`/api/export/section/${sectionId}`} className={linkClass}>
@@ -33,10 +33,10 @@ export default async function ExportPanel({ sectionId }: { sectionId: string }) 
         )}
       </div>
       {canExportReports && (
-        <p className="text-xs text-neutral-400">报告仅导出已定稿的，未定稿的学生将跳过。</p>
+        <p className="text-ink-subtle text-xs">报告仅导出已定稿的，未定稿的学生将跳过。</p>
       )}
       {!canExportSchedule && !canExportReports && (
-        <p className="text-sm text-neutral-500">你没有导出权限。</p>
+        <p className="text-ink-muted text-sm">你没有导出权限。</p>
       )}
       {canShare && (
         <SectionSharePanel

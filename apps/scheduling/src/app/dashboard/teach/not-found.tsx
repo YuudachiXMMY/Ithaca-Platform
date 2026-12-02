@@ -1,17 +1,18 @@
 import Link from 'next/link'
+import { Panel } from '@/components/ui/panel'
 
 // notFound() from getSectionHeader (stale / cross-tenant [sectionId]) lands here; it renders inside
 // teach/layout.tsx so the rail stays and only the main pane shows the message.
 export default function TeachNotFound() {
   return (
-    <div className="rounded-lg border border-neutral-200 p-6 text-center shadow-sm">
-      <p className="text-sm text-neutral-600">未找到该班级，可能已被删除或不属于当前机构。</p>
+    <Panel className="p-6 text-center">
+      <p className="text-ink-muted text-sm">未找到该班级，可能已被删除或不属于当前机构。</p>
       <Link
         href="/dashboard/teach"
-        className="mt-3 inline-block text-xs text-neutral-700 underline underline-offset-4 hover:text-neutral-900"
+        className="text-ink-muted hover:text-ink mt-3 inline-block text-xs underline underline-offset-4"
       >
         返回教务工作台
       </Link>
-    </div>
+    </Panel>
   )
 }
