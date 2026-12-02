@@ -7,6 +7,7 @@ import { getReportData } from '@/lib/report-data'
 import { draftNarrative } from '@/lib/report-draft'
 import { requireCrossBorderAiAck } from '@/lib/report-consent'
 import { sanitizeNarrative } from '@/lib/report-sanitize'
+import { notifyReportPublishedCore } from '@/lib/notification-core'
 import type { ReportPdfModel } from '@/lib/report-pdf'
 
 // P5: report mutation core — shared by server actions (web) and testable directly with a ctxFor
@@ -87,6 +88,14 @@ export async function approveReportCore(ctx: AuthContext, id: string): Promise<R
     approvedAt: new Date(),
     statsSnapshot,
   })
+  // Figma 路线图阶段二:发布(approved)时通知家长/学生——之前这个事件完全没有通知覆盖。上面的
+  // status==='approved' 早退已经保证这里只会在 draft→approved 这一次真实转换时执行，不会重入。
+  // 通知失败不得回滚已经定稿的报告。
+  try {
+    await notifyReportPublishedCore(ctx, { id: row.id, studentId: row.studentId })
+  } catch (e) {
+    console.error('notify report published failed', e)
+  }
   return row
 }
 

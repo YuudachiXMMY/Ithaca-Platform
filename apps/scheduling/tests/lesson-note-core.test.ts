@@ -1,7 +1,19 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/db/admin'
-import { organization, member, user, course, classSection, lesson, note } from '@/db/schema'
+import {
+  organization,
+  member,
+  user,
+  course,
+  classSection,
+  lesson,
+  note,
+  student,
+  enrollment,
+  portalLink,
+  notification,
+} from '@/db/schema'
 import { forTenant } from '@/db/tenant'
 import { upsertSharedNoteCore } from '@/lib/lesson-note-core'
 import { getSectionLessonNotes } from '@/app/dashboard/teach/[sectionId]/data'
@@ -11,20 +23,26 @@ import type { AuthContext } from '@/auth/context'
 // 覆盖 insert → update 同一行 + 落 visibility；并验证 getSectionLessonNotes 回读 summary 的可见性。
 const org = 'org_lncore'
 const userId = 'user_lncore'
+const parentUserId = 'parent_lncore'
 const at = (h: number) => new Date(Date.UTC(2026, 2, 11, h))
 const ctx: AuthContext = { tenantId: org, userId, role: 'owner', isPlatformAdmin: false }
 
 let sectionId: string
 let l1: string
+let studentId: string
 
 const cleanup = async () => {
+  await db.delete(notification).where(eq(notification.tenantId, org))
   await db.delete(note).where(eq(note.tenantId, org))
+  await db.delete(portalLink).where(eq(portalLink.tenantId, org))
+  await db.delete(enrollment).where(eq(enrollment.tenantId, org))
   await db.delete(lesson).where(eq(lesson.tenantId, org))
   await db.delete(classSection).where(eq(classSection.tenantId, org))
   await db.delete(course).where(eq(course.tenantId, org))
+  await db.delete(student).where(eq(student.tenantId, org))
   await db.delete(member).where(eq(member.organizationId, org))
   await db.delete(organization).where(eq(organization.id, org))
-  await db.delete(user).where(eq(user.id, userId))
+  await db.delete(user).where(inArray(user.id, [userId, parentUserId]))
 }
 
 describe('upsertSharedNoteCore —— 落库 visibility + getSectionLessonNotes 回读', () => {
@@ -32,7 +50,10 @@ describe('upsertSharedNoteCore —— 落库 visibility + getSectionLessonNotes 
     await cleanup()
     const now = new Date()
     await db.insert(organization).values({ id: org, name: 'LN', slug: 'ln-core', createdAt: now })
-    await db.insert(user).values({ id: userId, name: 'T', email: 'ln@t.com', emailVerified: true })
+    await db.insert(user).values([
+      { id: userId, name: 'T', email: 'ln@t.com', emailVerified: true },
+      { id: parentUserId, name: 'P', email: 'ln-parent@t.com', emailVerified: true },
+    ])
     await db
       .insert(member)
       .values({ id: 'm_lncore', organizationId: org, userId, role: 'owner', createdAt: now })
@@ -50,6 +71,14 @@ describe('upsertSharedNoteCore —— 落库 visibility + getSectionLessonNotes 
       endAt: at(11),
     })) as { id: string }[]
     l1 = le.id
+    const [st] = (await forTenant(ctx).insert(student, { name: '小明' })) as { id: string }[]
+    studentId = st.id
+    await forTenant(ctx).insert(enrollment, { studentId, sectionId, status: 'active' })
+    await forTenant(ctx).insert(portalLink, {
+      studentId,
+      userId: parentUserId,
+      relationship: 'parent',
+    })
   })
   afterAll(cleanup)
 
@@ -100,5 +129,70 @@ describe('upsertSharedNoteCore —— 落库 visibility + getSectionLessonNotes 
     // 无笔记时缺省 shared —— 只是勾选框的 UI 种子，门户仅暴露真实存在且 visibility='shared' 的笔记行，
     // 因此不会泄露任何内容；教师保存前可取消勾选。已存在的 internal 笔记仍回显 internal（见上一用例）。
     expect(m[le2.id].summaryVisibility).toBe('shared')
+  })
+})
+
+describe('upsertSharedNoteCore —— Figma 路线图阶段二:internal→shared 转换时通知家长/学生', () => {
+  beforeAll(async () => {
+    await cleanup()
+    const now = new Date()
+    await db.insert(organization).values({ id: org, name: 'LN', slug: 'ln-core', createdAt: now })
+    await db.insert(user).values([
+      { id: userId, name: 'T', email: 'ln@t.com', emailVerified: true },
+      { id: parentUserId, name: 'P', email: 'ln-parent@t.com', emailVerified: true },
+    ])
+    await db
+      .insert(member)
+      .values({ id: 'm_lncore', organizationId: org, userId, role: 'owner', createdAt: now })
+    const [c] = (await forTenant(ctx).insert(course, { title: '物理' })) as { id: string }[]
+    const [sec] = (await forTenant(ctx).insert(classSection, {
+      courseId: c.id,
+      teacherId: userId,
+      capacity: 2,
+    })) as { id: string }[]
+    sectionId = sec.id
+    const [le] = (await forTenant(ctx).insert(lesson, {
+      sectionId,
+      teacherId: userId,
+      startAt: at(10),
+      endAt: at(11),
+    })) as { id: string }[]
+    l1 = le.id
+    const [st] = (await forTenant(ctx).insert(student, { name: '小明' })) as { id: string }[]
+    studentId = st.id
+    await forTenant(ctx).insert(enrollment, { studentId, sectionId, status: 'active' })
+    await forTenant(ctx).insert(portalLink, {
+      studentId,
+      userId: parentUserId,
+      relationship: 'parent',
+    })
+  })
+  afterAll(cleanup)
+
+  const notifications = async () =>
+    (await forTenant(ctx).select(
+      notification,
+      and(eq(notification.userId, parentUserId), eq(notification.type, 'note_shared')),
+    )) as (typeof notification.$inferSelect)[]
+
+  it('首次建行且直接 visibility=shared → 通知在读学生的家长，dedupeKey=note:lessonId:studentId', async () => {
+    await upsertSharedNoteCore(ctx, { lessonId: l1, body: '笔记', visibility: 'shared' })
+    const rows = await notifications()
+    expect(rows.length).toBe(1)
+    expect(rows[0].studentId).toBe(studentId)
+    expect(rows[0].lessonId).toBe(l1)
+    expect(rows[0].dedupeKey).toBe(`note:${l1}:${studentId}`)
+  })
+
+  it('已是 shared 状态下的常规编辑不重复提醒', async () => {
+    await upsertSharedNoteCore(ctx, { lessonId: l1, body: '改了正文，仍是 shared' })
+    expect((await notifications()).length).toBe(1) // 没有新增
+  })
+
+  it('shared→internal→再切回 shared：dedupeKey 命中同一个 key，也不重复提醒', async () => {
+    await upsertSharedNoteCore(ctx, { lessonId: l1, body: '收回', visibility: 'internal' })
+    expect((await notifications()).length).toBe(1) // 收回不触发通知
+    await upsertSharedNoteCore(ctx, { lessonId: l1, body: '再次公开', visibility: 'shared' })
+    expect((await notifications()).length).toBe(1) // 第二次转换撞上同一个 dedupeKey，不新增
   })
 })

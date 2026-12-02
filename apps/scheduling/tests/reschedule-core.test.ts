@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db/admin'
 import { forTenant } from '@/db/tenant'
 import {
@@ -13,6 +13,7 @@ import {
   lesson,
   rescheduleRequest,
   portalLink,
+  notification,
 } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 import {
@@ -49,6 +50,7 @@ const ownerCtx = () => ctxFor(org, ownerUserId, 'owner')
 const parentCtx = () => ctxFor(org, parentUserId, 'parent')
 
 const cleanup = async () => {
+  await db.delete(notification).where(eq(notification.tenantId, org))
   await db.delete(rescheduleRequest).where(eq(rescheduleRequest.tenantId, org))
   await db.delete(portalLink).where(eq(portalLink.tenantId, org))
   await db.delete(lesson).where(eq(lesson.tenantId, org))
@@ -187,6 +189,14 @@ describe('reschedule-request workflow — DB integration', () => {
       eq(lesson.id, lessonA),
     )) as (typeof lesson.$inferSelect)[]
     expect(moved.startAt.getTime()).toBe(at(16).getTime())
+
+    // P7b dedupeKey: approveRescheduleRequestCore notifies the requester with a key scoped to
+    // THIS request + outcome + recipient, so a future retry/reentry can never double-notify.
+    const [notified] = (await forTenant(ownerCtx()).select(
+      notification,
+      and(eq(notification.userId, parentUserId), eq(notification.type, 'reschedule_approved')),
+    )) as (typeof notification.$inferSelect)[]
+    expect(notified.dedupeKey).toBe(`reschedule:${req.id}:approved:${parentUserId}`)
   })
 
   it('approving into a conflicting slot leaves the request pending and the lesson unmoved', async () => {
@@ -221,6 +231,12 @@ describe('reschedule-request workflow — DB integration', () => {
     const rejected = await rejectRescheduleRequestCore(ownerCtx(), req.id)
     expect(rejected.status).toBe('rejected')
     expect(rejected.reviewedById).toBe(ownerUserId)
+
+    const [notified] = (await forTenant(ownerCtx()).select(
+      notification,
+      and(eq(notification.userId, parentUserId), eq(notification.type, 'reschedule_rejected')),
+    )) as (typeof notification.$inferSelect)[]
+    expect(notified.dedupeKey).toBe(`reschedule:${req.id}:rejected:${parentUserId}`)
   })
 
   it('a non-owner cannot cancel; second processing throws', async () => {

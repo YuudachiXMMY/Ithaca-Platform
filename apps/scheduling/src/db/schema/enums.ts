@@ -25,9 +25,12 @@ export const reportStatus = pgEnum('report_status', ['draft', 'approved'])
 export const portalRelationship = pgEnum('portal_relationship', ['parent', 'student'])
 // Phase 7b: in-app notification kind. Declared up-front (reserved-enum style) so migrations stay
 // stable — 'lesson_reminder' from the cron scan, 'reschedule_approved'/'reschedule_rejected' from
-// the reschedule review outcome.
+// the reschedule review outcome. Figma 路线图阶段二：'note_shared'/'report_published' 从课堂笔记
+// 对外开放、报告定稿这两个事件生成（之前完全没有通知覆盖这两类事件）。
 export const notificationType = pgEnum('notification_type', [
   'lesson_reminder',
   'reschedule_approved',
   'reschedule_rejected',
+  'note_shared',
+  'report_published',
 ])

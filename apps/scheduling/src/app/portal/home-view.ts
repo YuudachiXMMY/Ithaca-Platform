@@ -59,6 +59,14 @@ export function currentWeekDays(now: Date): WeekDay[] {
   })
 }
 
+// 与 currentWeekDays 同一套"周一为首日"算法，但返回 UTC 边界 [本周一 00:00, 下周一 00:00) 而不是
+// 7 个 WeekDay——给 .ics 导出用，导出端要的是可以直接喂进 SQL 查询窗口的 Date，不是展示用的日期串。
+export function currentWeekWindow(now: Date): { from: Date; to: Date } {
+  const today = DateTime.fromJSDate(now).setZone(APP_TIME_ZONE).startOf('day')
+  const monday = today.minus({ days: (today.weekday + 6) % 7 })
+  return { from: monday.toUTC().toJSDate(), to: monday.plus({ days: 7 }).toUTC().toJSDate() }
+}
+
 export function markDaysWithLessons(days: WeekDay[], lessons: LessonWithStudent[]): WeekDay[] {
   const datesWithLessons = new Set(
     lessons.map((l) => DateTime.fromJSDate(l.startAt).setZone(APP_TIME_ZONE).toISODate()),

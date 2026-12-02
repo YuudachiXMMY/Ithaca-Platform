@@ -13,6 +13,8 @@ import {
   grade,
   student,
   progressReport,
+  portalLink,
+  notification,
 } from '@/db/schema'
 import { forTenant } from '@/db/tenant'
 import type { AuthContext } from '@/auth/context'
@@ -46,6 +48,7 @@ const ctxFor = (tenantId: string, userId: string, role = 'owner'): AuthContext =
 const org = 'org_report'
 const otherOrg = 'org_report_other'
 const userId = 'user_report'
+const parentUserId = 'parent_report'
 const teacherId = userId
 const at = (h: number) => new Date(Date.UTC(2026, 2, 10, h)) // 2026-03-10 (inside window)
 const WINDOW = { from: new Date(Date.UTC(2026, 2, 1)), to: new Date(Date.UTC(2026, 2, 31, 23)) }
@@ -57,7 +60,9 @@ let l2: string
 
 const cleanup = async () => {
   for (const t of [org, otherOrg]) {
+    await db.delete(notification).where(eq(notification.tenantId, t))
     await db.delete(progressReport).where(eq(progressReport.tenantId, t))
+    await db.delete(portalLink).where(eq(portalLink.tenantId, t))
     await db.delete(grade).where(eq(grade.tenantId, t))
     await db.delete(attendance).where(eq(attendance.tenantId, t))
     await db.delete(lesson).where(eq(lesson.tenantId, t))
@@ -68,7 +73,7 @@ const cleanup = async () => {
   }
   await db.delete(member).where(inArray(member.organizationId, [org, otherOrg]))
   await db.delete(organization).where(inArray(organization.id, [org, otherOrg]))
-  await db.delete(user).where(inArray(user.id, [userId]))
+  await db.delete(user).where(inArray(user.id, [userId, parentUserId]))
 }
 
 describe('progress reports — DB integration (report-core + report-data)', () => {
@@ -79,7 +84,10 @@ describe('progress reports — DB integration (report-core + report-data)', () =
       { id: org, name: 'R', slug: 'r-report', createdAt: now },
       { id: otherOrg, name: 'R2', slug: 'r-report-2', createdAt: now },
     ])
-    await db.insert(user).values([{ id: userId, name: 'T', email: 'r@t.com', emailVerified: true }])
+    await db.insert(user).values([
+      { id: userId, name: 'T', email: 'r@t.com', emailVerified: true },
+      { id: parentUserId, name: 'P', email: 'r-parent@t.com', emailVerified: true },
+    ])
     await db
       .insert(member)
       .values([{ id: 'm_report', organizationId: org, userId, role: 'owner', createdAt: now }])
@@ -109,6 +117,11 @@ describe('progress reports — DB integration (report-core + report-data)', () =
       sectionId,
       status: 'active',
       enrolledAt: new Date(Date.UTC(2026, 1, 1)),
+    })
+    await forTenant(ctx).insert(portalLink, {
+      studentId,
+      userId: parentUserId,
+      relationship: 'parent',
     })
 
     const [le1] = (await forTenant(ctx).insert(lesson, {
@@ -176,6 +189,15 @@ describe('progress reports — DB integration (report-core + report-data)', () =
     expect(approved.status).toBe('approved')
     expect(approved.approvedBy).toBe(userId)
     expect(approved.approvedAt).toBeInstanceOf(Date)
+
+    // Figma 路线图阶段二:发布时通知该学生的家长/学生账号——之前这个事件完全没有通知覆盖。
+    const [notified] = (await forTenant(ctx).select(
+      notification,
+      eq(notification.dedupeKey, `report:${draft.id}:${studentId}`),
+    )) as (typeof notification.$inferSelect)[]
+    expect(notified.userId).toBe(parentUserId)
+    expect(notified.type).toBe('report_published')
+    expect(notified.studentId).toBe(studentId)
 
     await expect(updateReportNarrativeCore(ctx, draft.id, '再改一次')).rejects.toThrow('已定稿')
     await expect(approveReportCore(ctx, draft.id)).rejects.toThrow('已定稿')
