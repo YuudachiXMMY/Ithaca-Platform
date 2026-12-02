@@ -7,7 +7,8 @@ import { approveRescheduleRequest, rejectRescheduleRequest } from './actions'
 import { useFlash } from '../_components/use-flash'
 import type { ReviewRow } from './data'
 import { APP_TIME_ZONE } from '@/lib/timezone'
-import { Textarea } from '@/components/ui/field'
+import { Label, Textarea } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 const ZONE = APP_TIME_ZONE
 
@@ -148,31 +149,28 @@ export default function ReviewPanel({
                   </div>
                   {canReview && (
                     <div className="flex shrink-0 gap-2">
-                      <button
+                      <Button
                         data-testid="reschedule-approve"
-                        type="button"
                         onClick={() => approve(r.id)}
                         disabled={pendingIds.has(r.id)}
-                        className="bg-brand hover:bg-brand-600 rounded-sm px-3 py-1 text-xs text-white disabled:opacity-50"
                       >
                         通过
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="critical"
                         data-testid="reschedule-reject"
-                        type="button"
                         onClick={() => openReject(r.id)}
                         disabled={pendingIds.has(r.id)}
                         aria-expanded={rejectingId === r.id}
-                        className="border-critical/30 text-critical hover:bg-critical/10 rounded-sm border px-3 py-1 text-xs disabled:opacity-50"
                       >
                         拒绝
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
                 {canReview && rejectingId === r.id && (
                   <div className="border-critical/30 bg-critical/10 flex flex-col gap-2 rounded-sm border p-2">
-                    <label className="text-ink flex flex-col gap-1 text-xs">
+                    <Label className="flex flex-col gap-1 text-xs!">
                       拒绝原因（选填，将反馈给家长）
                       <Textarea
                         data-testid="reschedule-reject-note"
@@ -182,24 +180,19 @@ export default function ReviewPanel({
                         maxLength={500}
                         className="text-xs!"
                       />
-                    </label>
+                    </Label>
                     <div className="flex gap-2">
-                      <button
+                      <Button
+                        variant="critical"
                         data-testid="reschedule-reject-confirm"
-                        type="button"
                         onClick={() => reject(r.id)}
                         disabled={pendingIds.has(r.id)}
-                        className="bg-critical hover:bg-critical/90 rounded-sm px-3 py-1 text-xs text-white disabled:opacity-50"
                       >
                         确认拒绝
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRejectingId(null)}
-                        className="border-line-strong hover:bg-brand-50 rounded-sm border px-3 py-1 text-xs"
-                      >
+                      </Button>
+                      <Button variant="secondary" onClick={() => setRejectingId(null)}>
                         取消
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}

@@ -7,6 +7,8 @@ import { acknowledgeCrossBorderAi } from './consent-actions'
 import { CrossBorderAckNotice } from './cross-border-ack'
 import type { ReportRow, StudentOption } from './data'
 import { ReportItem } from './report-item'
+import { Button } from '@/components/ui/button'
+import { Input, Select } from '@/components/ui/field'
 
 export default function ReportPanel({
   students,
@@ -123,62 +125,52 @@ export default function ReportPanel({
       {!readOnly && (
         <form
           onSubmit={generate}
-          className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 shadow-sm"
+          className="border-line bg-surface flex flex-col gap-3 rounded-md border p-4 shadow-sm"
         >
-          <h3 className="text-sm font-medium text-neutral-700">生成报告草稿</h3>
-          <div className="flex flex-wrap gap-3">
-            {/* B18: 为 select/date/标题控件补可访问名称（WCAG 1.3.1/3.3.2/4.1.2）。 */}
-            <select
-              aria-label="选择学生"
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
-            >
+          <h3 className="text-ink-muted text-sm font-medium">生成报告草稿</h3>
+          {/* B18: 为 select/date/标题控件补可访问名称（WCAG 1.3.1/3.3.2/4.1.2）。 */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+            <Select aria-label="选择学生" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
               {students.length === 0 && <option value="">无在读学生</option>}
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
-            </select>
-            <input
+            </Select>
+            <Input
               type="date"
               aria-label="报告开始日期"
               value={periodStart}
               onChange={(e) => setPeriodStart(e.target.value)}
-              className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
             />
-            <input
+            <Input
               type="date"
               aria-label="报告结束日期"
               value={periodEnd}
               onChange={(e) => setPeriodEnd(e.target.value)}
-              className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
             />
-            <input
+            <Input
               type="text"
               aria-label="报告标题（可选）"
               placeholder="标题（可选）"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
             />
-            <button
-              type="submit"
-              disabled={pending || students.length === 0}
-              className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-800 disabled:opacity-50"
-            >
-              {pending ? '生成中…' : '生成草稿'}
-            </button>
           </div>
-          {err && <p className="text-xs text-red-600">{err}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={pending || students.length === 0}>
+              {pending ? '生成中…' : '生成草稿'}
+            </Button>
+          </div>
+          {err && <p className="text-critical text-xs">{err}</p>}
           {needsAck && <CrossBorderAckNotice onConfirm={confirmAckAndGenerate} pending={pending} />}
         </form>
       )}
 
       <ul className="flex flex-col gap-3">
         {reports.length === 0 && (
-          <li className="rounded-lg border border-neutral-200 px-4 py-8 text-center text-sm text-neutral-500">
+          <li className="border-line text-ink-subtle rounded-md border px-4 py-8 text-center text-sm">
             暂无报告
           </li>
         )}

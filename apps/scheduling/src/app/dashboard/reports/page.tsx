@@ -3,6 +3,7 @@ import { requireAuthContext } from '@/auth/context'
 import { requirePagePermission, can } from '@/auth/authorize'
 import { getReportsPageData } from './data'
 import ReportPanel from './report-panel'
+import { Heading } from '@/components/ui/heading'
 
 export default async function ReportsPage({
   searchParams,
@@ -23,13 +24,13 @@ export default async function ReportsPage({
 
   return (
     <section className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold">进度报告</h2>
+      <Heading level={2}>进度报告</Heading>
       <Link
         href="/dashboard/teach"
-        className="flex items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-600 hover:bg-neutral-100"
+        className="border-line bg-page text-ink-muted hover:bg-brand-50 flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm"
       >
         <span>可在「教务工作台」内按班级选择学生并生成报告（默认本月，可选自定义区间）。</span>
-        <span className="shrink-0 font-medium text-neutral-900">前往教务工作台 →</span>
+        <span className="text-ink shrink-0 font-medium">前往教务工作台 →</span>
       </Link>
       <ReportPanel
         students={students}
