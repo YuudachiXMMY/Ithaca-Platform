@@ -8,7 +8,6 @@ import { createCampaign, deleteCampaign, sendCampaign } from '../actions'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Textarea } from '@/components/ui/field'
-import { Heading } from '@/components/ui/heading'
 
 export interface CampaignView {
   id: string
@@ -119,7 +118,7 @@ export default function CampaignsPanel({
       )}
 
       <form onSubmit={create} className="border-line flex flex-col gap-3 rounded-lg border p-5">
-        <Heading level={4}>新建邮件</Heading>
+        <h3 className="text-ink text-sm font-medium">新建邮件</h3>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-ink-muted">主题</span>
           <Input
@@ -166,9 +165,9 @@ export default function CampaignsPanel({
       )}
 
       <div className="flex flex-col gap-2">
-        <Heading level={4} className="tabular-nums">
+        <h3 className="text-ink text-sm font-medium tabular-nums">
           邮件（{campaigns.length}）
-        </Heading>
+        </h3>
         <ul className="divide-line border-line divide-y rounded-lg border">
           {campaigns.length === 0 && (
             <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无邮件</li>
