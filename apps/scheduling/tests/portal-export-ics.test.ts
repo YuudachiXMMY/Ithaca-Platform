@@ -39,7 +39,9 @@ let studentId: string // linked to parentUserId, consented
 let siblingStudentId: string // ALSO linked to parentUserId, consented, same section as studentId
 let student2Id: string // NOT linked to parentUserId
 let unconsentedStudentId: string // linked to unconsentedParentUserId, NOT consented
+let otherSectionStudentId: string // ALSO linked to parentUserId, consented, in a DIFFERENT section
 let sharedLessonId: string // the one this-week lesson both studentId and siblingStudentId attend
+let otherSectionLessonId: string // this-week lesson only otherSectionStudentId attends
 
 // 以运行时真实的"现在"为基准算这周的窗口，再往里面/外面各摆一节课——而不是写死某个未来日期，
 // 这样测试不依赖"今天是否仍早于某个硬编码的未来日期"。
@@ -118,6 +120,13 @@ describe('GET /api/portal/export/ics — Figma 路线图阶段二', () => {
       teacherId,
       capacity: 5,
     })) as { id: string }[]
+    // 第二个班级(钢琴),用来覆盖"两个关联孩子分属不同班"——比双胞胎同班更常见的真实场景。
+    const [c2] = (await forTenant(ownerCtx).insert(course, { title: '钢琴' })) as { id: string }[]
+    const [sec2] = (await forTenant(ownerCtx).insert(classSection, {
+      courseId: c2.id,
+      teacherId,
+      capacity: 5,
+    })) as { id: string }[]
 
     const [st] = (await forTenant(ownerCtx).insert(student, { name: '小明' })) as { id: string }[]
     studentId = st.id
@@ -129,6 +138,8 @@ describe('GET /api/portal/export/ics — Figma 路线图阶段二', () => {
     student2Id = st2.id
     const [st3] = (await forTenant(ownerCtx).insert(student, { name: '小刚' })) as { id: string }[]
     unconsentedStudentId = st3.id
+    const [st4] = (await forTenant(ownerCtx).insert(student, { name: '小强' })) as { id: string }[]
+    otherSectionStudentId = st4.id
 
     await forTenant(ownerCtx).insert(enrollment, { studentId, sectionId: sec.id, status: 'active' })
     await forTenant(ownerCtx).insert(enrollment, {
@@ -144,6 +155,11 @@ describe('GET /api/portal/export/ics — Figma 路线图阶段二', () => {
     await forTenant(ownerCtx).insert(enrollment, {
       studentId: unconsentedStudentId,
       sectionId: sec.id,
+      status: 'active',
+    })
+    await forTenant(ownerCtx).insert(enrollment, {
+      studentId: otherSectionStudentId,
+      sectionId: sec2.id, // 不同班——与 studentId/siblingStudentId 没有任何共享课节
       status: 'active',
     })
 
@@ -165,6 +181,12 @@ describe('GET /api/portal/export/ics — Figma 路线图阶段二', () => {
       relationship: 'parent',
       consentedAt: null, // 未同意
     })
+    await forTenant(ownerCtx).insert(portalLink, {
+      studentId: otherSectionStudentId,
+      userId: parentUserId, // 同一个家长的第三个关联孩子，但在不同班
+      relationship: 'parent',
+      consentedAt: now,
+    })
 
     // 本周内的课(应出现，且 studentId/siblingStudentId 同班共享这一节) + 下周的课(不应出现，
     // 证明窗口确实只取本周)。
@@ -183,6 +205,14 @@ describe('GET /api/portal/export/ics — Figma 路线图阶段二', () => {
       startAt: nextWeek(10),
       endAt: nextWeek(11),
     })
+    const [otherSectionLesson] = (await forTenant(ownerCtx).insert(lesson, {
+      sectionId: sec2.id,
+      teacherId,
+      title: '本周钢琴课',
+      startAt: thisWeek(2, 14),
+      endAt: thisWeek(2, 15),
+    })) as { id: string }[]
+    otherSectionLessonId = otherSectionLesson.id
   })
   afterAll(cleanup)
 
@@ -206,6 +236,18 @@ describe('GET /api/portal/export/ics — Figma 路线图阶段二', () => {
     // 两个姓名谁先谁后不保证，只断言两个都在、用「、」连接、且原标题还在。
     expect(body).toMatch(/SUMMARY:小明、小华|SUMMARY:小华、小明/)
     expect(body).toContain('本周数学课')
+  })
+
+  it('两个关联孩子分属不同班时，各自标题只含本人姓名，互不串台', async () => {
+    vi.mocked(requireAuthContext).mockResolvedValue(ctxFor(parentUserId))
+    const res = await GET(req())
+    const body = await res.text()
+    // 不同班的「本周钢琴课」只应带「小强」一个人的前缀，不能被合并进「小明、小华」那一条。
+    expect(body).toMatch(/SUMMARY:小强 · 本周钢琴课/)
+    expect(body).not.toMatch(/SUMMARY:[^\n]*小强[^\n]*小明/)
+    expect(body).not.toMatch(/SUMMARY:[^\n]*小明[^\n]*小强/)
+    const uidOccurrences = body.split(`UID:${otherSectionLessonId}@`).length - 1
+    expect(uidOccurrences).toBe(1)
   })
 
   it('child 是本人关联的孩子 → 200 并导出该孩子的课', async () => {

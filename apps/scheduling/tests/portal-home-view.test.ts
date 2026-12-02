@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   currentWeekDays,
+  currentWeekWindow,
   filterByStudent,
   flattenLessons,
   formatLessonTimeRange,
@@ -75,6 +76,27 @@ describe('home-view 派生函数', () => {
       '2026-01-18',
     ])
     expect(days.filter((d) => d.isToday).map((d) => d.date)).toEqual(['2026-01-15'])
+  })
+
+  it('currentWeekWindow 返回 [本周一 00:00, 下周一 00:00) 的 UTC 边界(与 currentWeekDays 同一周)', () => {
+    const { from, to } = currentWeekWindow(NOW)
+    // 2026-01-12 00:00 EST(UTC-5,1 月无 DST) = 2026-01-12T05:00:00.000Z，下周一同理。
+    expect(from.toISOString()).toBe('2026-01-12T05:00:00.000Z')
+    expect(to.toISOString()).toBe('2026-01-19T05:00:00.000Z')
+  })
+
+  it('currentWeekWindow 在周日边界不会把当天算进下一周(off-by-one 回归)', () => {
+    // 2026-01-18T13:30:00Z → APP_TIME_ZONE 下是 2026-01-18 08:30 EST，周日，仍属于本周(01-12~01-18)。
+    const { from, to } = currentWeekWindow(new Date('2026-01-18T13:30:00Z'))
+    expect(from.toISOString()).toBe('2026-01-12T05:00:00.000Z')
+    expect(to.toISOString()).toBe('2026-01-19T05:00:00.000Z')
+  })
+
+  it('currentWeekWindow 在周一边界正确切到下一周(off-by-one 回归)', () => {
+    // 2026-01-19T07:00:00Z → APP_TIME_ZONE 下是 2026-01-19 02:00 EST，周一，属于下一周(01-19~01-25)。
+    const { from, to } = currentWeekWindow(new Date('2026-01-19T07:00:00Z'))
+    expect(from.toISOString()).toBe('2026-01-19T05:00:00.000Z')
+    expect(to.toISOString()).toBe('2026-01-26T05:00:00.000Z')
   })
 
   it('markDaysWithLessons 只给真的有课的日期打 hasLesson', () => {
