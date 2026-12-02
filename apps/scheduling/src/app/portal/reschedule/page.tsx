@@ -5,6 +5,7 @@ import { forTenant } from '@/db/tenant'
 import { rescheduleRequest } from '@/db/schema'
 import { getPortalSchedule } from '../data'
 import RequestForm, { type LessonOption, type RequestRow } from './request-form'
+import { Heading } from '@/components/ui/heading'
 
 // "我的改期申请": the user's own requests + the upcoming lessons they may request a change against.
 // Both lists are row-scoped — lessons come from getPortalSchedule (linked students only), requests
@@ -45,7 +46,7 @@ export default async function PortalReschedulePage() {
 
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h2 className="text-lg font-semibold">改期申请</h2>
+      <Heading level={2}>改期申请</Heading>
       <RequestForm options={options} requests={requests} />
     </section>
   )

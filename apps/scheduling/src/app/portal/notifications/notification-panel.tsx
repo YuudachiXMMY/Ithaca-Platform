@@ -6,6 +6,8 @@ import { DateTime } from 'luxon'
 import { markNotificationRead, markAllNotificationsRead } from './actions'
 import type { NotificationRow } from './data'
 import { APP_TIME_ZONE } from '@/lib/timezone'
+import { Button } from '@/components/ui/button'
+import { Anchor } from '@/components/ui/anchor'
 
 const ZONE = APP_TIME_ZONE
 
@@ -36,21 +38,16 @@ export default function NotificationPanel({ items }: { items: NotificationRow[] 
     <div className="flex flex-col gap-3">
       {hasUnread && (
         <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={markAll}
-            disabled={pending}
-            className="text-xs text-neutral-600 hover:text-neutral-900 hover:underline disabled:opacity-50"
-          >
+          <Button variant="text" onClick={markAll} disabled={pending}>
             全部标为已读
-          </button>
+          </Button>
         </div>
       )}
       {items.length === 0 ? (
-        <p className="text-sm text-neutral-500">暂无通知。</p>
+        <p className="text-ink-subtle text-sm">暂无通知。</p>
       ) : (
         <ul
-          className="divide-y divide-neutral-200 rounded-lg border border-neutral-200"
+          className="divide-line border-line divide-y rounded-lg border"
           data-testid="notification-list"
         >
           {items.map((n) => {
@@ -59,14 +56,14 @@ export default function NotificationPanel({ items }: { items: NotificationRow[] 
               <div className="flex flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2">
                   {unread && (
-                    <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-blue-500" />
+                    <span aria-hidden className="bg-brand h-2 w-2 shrink-0 rounded-full" />
                   )}
-                  <span className={unread ? 'font-medium text-neutral-900' : 'text-neutral-700'}>
+                  <span className={unread ? 'text-ink font-medium' : 'text-ink-muted'}>
                     {n.title}
                   </span>
                 </div>
-                {n.body && <span className="text-xs text-neutral-500">{n.body}</span>}
-                <span className="text-xs text-neutral-400">{fmt(n.createdAt)}</span>
+                {n.body && <span className="text-ink-subtle text-xs">{n.body}</span>}
+                <span className="text-ink-subtle text-xs">{fmt(n.createdAt)}</span>
               </div>
             )
             return (
@@ -77,21 +74,21 @@ export default function NotificationPanel({ items }: { items: NotificationRow[] 
                 className="flex items-start justify-between gap-3 px-4 py-3 text-sm"
               >
                 {n.url ? (
-                  <a href={n.url} className="flex-1 hover:underline">
+                  <Anchor href={n.url} className="flex-1 hover:underline">
                     {content}
-                  </a>
+                  </Anchor>
                 ) : (
                   content
                 )}
                 {unread && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="text"
+                    className="shrink-0"
                     onClick={() => markRead(n.id)}
                     disabled={pending}
-                    className="shrink-0 text-xs text-neutral-600 hover:text-neutral-900 hover:underline disabled:opacity-50"
                   >
                     标为已读
-                  </button>
+                  </Button>
                 )}
               </li>
             )

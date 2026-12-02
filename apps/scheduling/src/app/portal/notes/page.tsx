@@ -2,6 +2,7 @@ import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
 import { getPortalLessonNotes } from './data'
 import NotesList from './notes-list'
+import { Heading } from '@/components/ui/heading'
 
 // 门户「课节笔记」：只显示关联学生所在班级里、教师已「对外开放」(visibility='shared') 的全班共享笔记。
 // 行级 scope + 仅 shared + 同意门复检 全在 getPortalLessonNotes 内（面向不可信家长/学生）。客户端 NotesList
@@ -13,9 +14,9 @@ export default async function PortalNotesPage() {
 
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h2 className="text-lg font-semibold">课节笔记</h2>
+      <Heading level={2}>课节笔记</Heading>
       {notes.length === 0 ? (
-        <p className="text-sm text-neutral-500">暂无公开的课节笔记</p>
+        <p className="text-ink-subtle text-sm">暂无公开的课节笔记</p>
       ) : (
         <NotesList notes={notes} />
       )}
