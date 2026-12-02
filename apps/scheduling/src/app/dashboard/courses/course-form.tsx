@@ -3,6 +3,9 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createCourse, updateCourse, archiveCourse, type Course } from './actions'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/field'
+import { Panel } from '@/components/ui/panel'
 
 export default function CourseForm({
   course,
@@ -96,81 +99,58 @@ export default function CourseForm({
 
   if (isEdit && !open) {
     return (
-      <button
-        type="button"
-        className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         编辑
-      </button>
+      </Button>
     )
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4 shadow-sm">
+    <Panel className="flex flex-col gap-2 p-4">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
         {/* B13: 输入原本仅有 placeholder，无可访问名称。补 aria-label 满足 WCAG 1.3.1/3.3.2/4.1.2。 */}
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           aria-label="课程名称"
           placeholder="课程名称（如 高一数学）"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           aria-label="科目"
           placeholder="科目"
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
         />
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           aria-label="级别"
           placeholder="级别"
           value={level}
           onChange={(e) => setLevel(e.target.value)}
         />
-        <input
+        <Input
           type="number"
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
           aria-label="默认时长（分钟）"
           placeholder="默认时长(分钟)"
           value={duration}
           onChange={(e) => setDuration(e.target.value)}
         />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-critical text-xs">{error}</p>}
       <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-          onClick={submit}
-        >
+        <Button disabled={pending} onClick={submit}>
           {isEdit ? '保存' : '添加课程'}
-        </button>
+        </Button>
         {isEdit && (
           <>
-            <button
-              type="button"
-              disabled={pending}
-              className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-              onClick={() => setOpen(false)}
-            >
+            <Button variant="secondary" disabled={pending} onClick={() => setOpen(false)}>
               取消
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              className="rounded border border-red-300 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
-              onClick={archive}
-            >
+            </Button>
+            <Button variant="critical" disabled={pending} onClick={archive}>
               归档
-            </button>
+            </Button>
           </>
         )}
       </div>
-    </div>
+    </Panel>
   )
 }

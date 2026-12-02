@@ -1,5 +1,6 @@
 import { requireAuthContext } from '@/auth/context'
 import { requirePagePermission } from '@/auth/authorize'
+import { Heading } from '@/components/ui/heading'
 import { listSections } from '../courses/actions'
 import { listLessonsInRange } from './data'
 import ScheduleCalendar from './calendar'
@@ -15,7 +16,7 @@ export default async function SchedulePage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">排课</h2>
+      <Heading level={2}>排课</Heading>
       <ScheduleCalendar initialEvents={events} sections={sectionOptions} />
     </section>
   )

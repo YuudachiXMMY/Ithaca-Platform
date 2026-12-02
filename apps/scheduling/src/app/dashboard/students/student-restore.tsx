@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { restoreStudent } from './actions'
+import { Button } from '@/components/ui/button'
 
 // Restore button for an archived student (paired with StudentForm's 归档 action).
 export default function StudentRestore({ studentId }: { studentId: string }) {
@@ -30,15 +31,10 @@ export default function StudentRestore({ studentId }: { studentId: string }) {
 
   return (
     <span className="flex items-center gap-1">
-      <button
-        type="button"
-        disabled={pending}
-        className="rounded border border-neutral-300 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-        onClick={restore}
-      >
+      <Button variant="secondary" disabled={pending} onClick={restore}>
         {pending ? '恢复中…' : '恢复'}
-      </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      </Button>
+      {error && <span className="text-critical text-xs">{error}</span>}
     </span>
   )
 }

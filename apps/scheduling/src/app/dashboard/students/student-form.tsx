@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createStudent, updateStudent, archiveStudent, type Student } from './actions'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/field'
 
 export default function StudentForm({ student }: { student?: Student }) {
   const isEdit = Boolean(student)
@@ -64,13 +66,9 @@ export default function StudentForm({ student }: { student?: Student }) {
 
   if (isEdit && !open) {
     return (
-      <button
-        type="button"
-        className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         编辑
-      </button>
+      </Button>
     )
   }
 
@@ -80,58 +78,41 @@ export default function StudentForm({ student }: { student?: Student }) {
         e.preventDefault()
         submit()
       }}
-      className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4 shadow-sm"
+      className="border-line bg-surface flex flex-col gap-2 rounded-md border p-4 shadow-sm"
     >
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           placeholder="姓名"
           aria-label="姓名"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           placeholder="家长微信"
           aria-label="家长微信"
           value={parentWechat}
           onChange={(e) => setParentWechat(e.target.value)}
         />
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           placeholder="年级"
           aria-label="年级"
           value={schoolGrade}
           onChange={(e) => setSchoolGrade(e.target.value)}
         />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-critical text-xs">{error}</p>}
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={pending}>
           {isEdit ? '保存' : '添加学生'}
-        </button>
+        </Button>
         {isEdit && (
           <>
-            <button
-              type="button"
-              disabled={pending}
-              className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-              onClick={() => setOpen(false)}
-            >
+            <Button variant="secondary" disabled={pending} onClick={() => setOpen(false)}>
               取消
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              className="rounded border border-red-300 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
-              onClick={archive}
-            >
+            </Button>
+            <Button variant="critical" disabled={pending} onClick={archive}>
               归档
-            </button>
+            </Button>
           </>
         )}
       </div>
