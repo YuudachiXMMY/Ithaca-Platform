@@ -1,8 +1,9 @@
 import 'server-only'
 import { and, eq, isNull } from 'drizzle-orm'
 import { forTenant } from '@/db/tenant'
-import { note } from '@/db/schema'
+import { note, lesson } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
+import { notifyNoteSharedCore } from '@/lib/notification-core'
 
 export interface SharedNoteInput {
   lessonId: string
@@ -24,19 +25,34 @@ export async function upsertSharedNoteCore(
     note,
     and(eq(note.lessonId, data.lessonId), isNull(note.studentId)),
   )
+  const wasShared = existing[0]?.visibility === 'shared'
+  let row: typeof note.$inferSelect
   if (existing[0]) {
-    const [row] = await forTenant(ctx).update(note, existing[0].id, {
+    const [updated] = await forTenant(ctx).update(note, existing[0].id, {
       body: data.body,
       authorId: ctx.userId,
       ...(data.visibility ? { visibility: data.visibility } : {}),
     })
-    return row
+    row = updated
+  } else {
+    const [inserted] = await forTenant(ctx).insert(note, {
+      lessonId: data.lessonId,
+      authorId: ctx.userId,
+      body: data.body,
+      visibility: data.visibility ?? 'internal',
+    })
+    row = inserted
   }
-  const [row] = await forTenant(ctx).insert(note, {
-    lessonId: data.lessonId,
-    authorId: ctx.userId,
-    body: data.body,
-    visibility: data.visibility ?? 'internal',
-  })
+
+  // Figma 路线图阶段二：只在 internal→shared 这次真实转换时通知家长/学生——常规编辑(body 变了但
+  // 已经是 shared,或主动收回成 internal)都不应重复/误发提醒。通知失败不得回滚已经落库的笔记写入。
+  if (!wasShared && row.visibility === 'shared') {
+    try {
+      const lessonRow = await forTenant(ctx).findById(lesson, data.lessonId)
+      if (lessonRow) await notifyNoteSharedCore(ctx, lessonRow)
+    } catch (e) {
+      console.error('notify note shared failed', e)
+    }
+  }
   return row
 }
