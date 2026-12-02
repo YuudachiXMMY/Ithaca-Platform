@@ -19,9 +19,9 @@ export interface CampaignView {
   createdAt: Date
 }
 
-const STATUS_TONE: Record<string, 'neutral' | 'success' | 'warning' | 'critical'> = {
+const STATUS_TONE: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'critical'> = {
   draft: 'neutral',
-  sending: 'neutral',
+  sending: 'info',
   sent: 'success',
   failed: 'critical',
 }
@@ -136,7 +136,7 @@ export default function CampaignsPanel({
             onChange={(e) => setBody(e.target.value)}
             required
             rows={8}
-            className="font-mono text-xs"
+            className="font-mono text-xs!"
             placeholder="<p>各位家长好……</p>"
           />
           {/* 正文按 HTML 原样发出(官网原版即如此)。这里不做净化:作者是超级管理员本人,

@@ -180,7 +180,7 @@ export default function ReviewPanel({
                         value={rejectNote}
                         onChange={(e) => setRejectNote(e.target.value)}
                         maxLength={500}
-                        className="text-xs"
+                        className="text-xs!"
                       />
                     </label>
                     <div className="flex gap-2">

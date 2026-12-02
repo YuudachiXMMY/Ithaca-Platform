@@ -237,7 +237,7 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
             value={draft.displayRules}
             onChange={(e) => setDraft({ ...draft, displayRules: e.target.value })}
             placeholder={'{"pages":[],"frequency":"once"}'}
-            className="font-mono text-xs"
+            className="font-mono text-xs!"
           />
         </label>
 
