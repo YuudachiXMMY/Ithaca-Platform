@@ -11,6 +11,9 @@ import {
 import { APP_TIME_ZONE } from '@/lib/timezone'
 import type { Weekday } from '@/lib/rrule-build'
 import type { TeacherOption } from './data'
+import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
+import { Input, Select } from '@/components/ui/field'
 
 const WEEKDAY_LABELS: { value: Weekday; label: string }[] = [
   { value: 'MO', label: '周一' },
@@ -201,21 +204,16 @@ export default function SectionForm({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-100"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         {isEdit ? '编辑' : '+ 新建班级'}
-      </button>
+      </Button>
     )
   }
 
   return (
-    <div className="flex w-full flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 shadow-sm">
+    <Panel className="flex w-full flex-col gap-2 p-3">
       {/* B14: 输入补可访问名称（WCAG 1.3.1/3.3.2/4.1.2）。 */}
-      <input
-        className="rounded border border-neutral-300 px-2 py-1 text-sm"
+      <Input
         aria-label="班级名称"
         placeholder="班级名称（如 周一班）"
         value={name}
@@ -224,10 +222,9 @@ export default function SectionForm({
 
       {/* CR2: whole-tenant admins choose which teacher the new section belongs to. */}
       {showTeacherPicker && (
-        <label className="flex flex-col text-xs text-neutral-500">
+        <label className="text-ink-subtle flex flex-col text-xs">
           授课教师
-          <select
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
+          <Select
             aria-label="授课教师"
             value={teacherId}
             onChange={(e) => setTeacherId(e.target.value)}
@@ -237,19 +234,19 @@ export default function SectionForm({
                 {t.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
       {isEdit && (
-        <p className="rounded border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-400">
+        <p className="border-line bg-surface text-ink-subtle rounded-sm border px-2 py-1 text-xs">
           上课时段仅在创建班级时设置；如需增减课节，请到「排课」使用「添加课节 / 选择删除」。
         </p>
       )}
 
       {!isEdit && (
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-neutral-500">上课时段（可添加多个不同日期/时间）</span>
+          <span className="text-ink-subtle text-xs">上课时段（可添加多个不同日期/时间）</span>
           {meetings.map((m, i) => {
             // B14: 逐行控件用含行序号 + 星期的动态标签，让屏幕阅读器区分这是哪一行。
             const dayLabel = WEEKDAY_LABELS.find((d) => d.value === m.byDay)?.label ?? ''
@@ -258,7 +255,7 @@ export default function SectionForm({
               // MEDIUM: 用稳定的 m.key（非数组下标）作 React key。
               <div key={m.key} className="flex flex-wrap items-center gap-2">
                 <select
-                  className="rounded border border-neutral-300 px-2 py-1 text-sm"
+                  className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-sm"
                   aria-label={`${rowLabel} · 星期`}
                   value={m.byDay}
                   onChange={(e) => updateMeeting(i, { byDay: e.target.value as Weekday })}
@@ -271,14 +268,14 @@ export default function SectionForm({
                 </select>
                 <input
                   type="time"
-                  className="rounded border border-neutral-300 px-2 py-1 text-sm"
+                  className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-sm"
                   aria-label={`${rowLabel} · 开始时间`}
                   value={m.startTime}
                   onChange={(e) => updateMeeting(i, { startTime: e.target.value })}
                 />
                 <input
                   type="number"
-                  className="w-24 rounded border border-neutral-300 px-2 py-1 text-sm"
+                  className="border-line-strong bg-surface text-ink w-24 rounded-sm border px-2 py-1 text-sm"
                   aria-label={`${rowLabel} · 时长（分钟）`}
                   placeholder="时长(分)"
                   value={m.durationMinutes}
@@ -288,7 +285,7 @@ export default function SectionForm({
                   type="button"
                   disabled={meetings.length <= 1}
                   aria-label={`删除${rowLabel}`}
-                  className="rounded border border-neutral-300 px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100 disabled:opacity-40"
+                  className="border-line-strong text-ink-muted hover:bg-brand-50 rounded-sm border px-2 py-1 text-xs disabled:opacity-40"
                   onClick={() => removeMeeting(i)}
                 >
                   删除
@@ -298,7 +295,7 @@ export default function SectionForm({
           })}
           <button
             type="button"
-            className="self-start rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+            className="border-line-strong hover:bg-brand-50 self-start rounded-sm border px-2 py-1 text-xs"
             onClick={addMeeting}
           >
             + 添加时段
@@ -307,19 +304,13 @@ export default function SectionForm({
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col text-xs text-neutral-500">
+        <label className="text-ink-subtle flex flex-col text-xs">
           容量
-          <input
-            type="number"
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
-            value={capacity}
-            onChange={(e) => setCapacity(e.target.value)}
-          />
+          <Input type="number" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         </label>
-        <label className="flex flex-col text-xs text-neutral-500">
+        <label className="text-ink-subtle flex flex-col text-xs">
           默认上课地点
-          <input
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
+          <Input
             placeholder="教室 / 线下地址"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
@@ -327,10 +318,9 @@ export default function SectionForm({
         </label>
       </div>
 
-      <label className="flex flex-col text-xs text-neutral-500">
+      <label className="text-ink-subtle flex flex-col text-xs">
         默认网课链接（Zoom / 腾讯会议）
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           placeholder="https://…"
           value={meetingUrl}
           onChange={(e) => setMeetingUrl(e.target.value)}
@@ -338,46 +328,31 @@ export default function SectionForm({
       </label>
 
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col text-xs text-neutral-500">
-          学期开始 <span className="text-red-500">*</span>
-          <input
+        <label className="text-ink-subtle flex flex-col text-xs">
+          学期开始 <span className="text-critical">*</span>
+          <Input
             type="date"
             required
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
             value={termStart}
             onChange={(e) => setTermStart(e.target.value)}
           />
         </label>
-        <label className="flex flex-col text-xs text-neutral-500">
+        <label className="text-ink-subtle flex flex-col text-xs">
           学期结束
-          <input
-            type="date"
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
-            value={termEnd}
-            onChange={(e) => setTermEnd(e.target.value)}
-          />
+          <Input type="date" value={termEnd} onChange={(e) => setTermEnd(e.target.value)} />
         </label>
       </div>
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
-      {status && <p className="text-xs text-green-700">{status}</p>}
+      {error && <p className="text-critical text-xs">{error}</p>}
+      {status && <p className="text-success text-xs">{status}</p>}
       <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-          onClick={submit}
-        >
+        <Button disabled={pending} onClick={submit}>
           {isEdit ? '保存' : '创建并生成课节'}
-        </button>
-        <button
-          type="button"
-          className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-100"
-          onClick={() => setOpen(false)}
-        >
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
           取消
-        </button>
+        </Button>
       </div>
-    </div>
+    </Panel>
   )
 }
