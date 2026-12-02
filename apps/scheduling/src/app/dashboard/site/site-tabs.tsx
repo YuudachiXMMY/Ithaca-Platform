@@ -28,8 +28,8 @@ export default function SiteTabs() {
             aria-current={active ? 'page' : undefined}
             className={
               active
-                ? 'rounded-full bg-neutral-900 px-3 py-1 text-white'
-                : 'rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100'
+                ? 'bg-brand rounded-full px-3 py-1 text-white'
+                : 'text-ink-muted hover:bg-brand-50 rounded-full px-3 py-1'
             }
           >
             {t.label}

@@ -9,6 +9,7 @@ import { createPopup, updatePopup, deletePopup } from '../actions'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Textarea } from '@/components/ui/field'
+import { Heading } from '@/components/ui/heading'
 
 export interface PopupView {
   id: string
@@ -156,7 +157,7 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
     <div className="flex flex-col gap-6">
       <form onSubmit={submit} className="border-line flex flex-col gap-3 rounded-lg border p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-ink text-sm font-medium">{editing ? '编辑弹窗' : '新建弹窗'}</h3>
+          <Heading level={4}>{editing ? '编辑弹窗' : '新建弹窗'}</Heading>
           {editing && (
             <button
               type="button"
@@ -265,7 +266,9 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
       )}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-ink text-sm font-medium tabular-nums">弹窗（{popups.length}）</h3>
+        <Heading level={4} className="tabular-nums">
+          弹窗（{popups.length}）
+        </Heading>
         <ul className="divide-line border-line divide-y rounded-lg border">
           {popups.length === 0 && (
             <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无弹窗</li>
@@ -296,14 +299,9 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setDraft(toDraft(p))}
-                  disabled={pending}
-                  className="border-line hover:bg-brand-50 rounded-lg border px-3 py-1 text-sm disabled:opacity-50"
-                >
+                <Button variant="secondary" onClick={() => setDraft(toDraft(p))} disabled={pending}>
                   编辑
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => remove(p)}

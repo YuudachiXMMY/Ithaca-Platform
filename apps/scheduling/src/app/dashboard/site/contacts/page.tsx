@@ -5,6 +5,7 @@ import { exportContacts } from '../actions'
 import PaginationNav from '../pagination-nav'
 import ExportButton from '../export-button'
 import ContactsTable from './contacts-table'
+import { Heading } from '@/components/ui/heading'
 
 // 询盘收件箱。只读 + CSV 导出。
 //
@@ -26,9 +27,9 @@ export default async function SiteContactsPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
+        <Heading level={4} className="tabular-nums">
           询盘（{pagination.total}）
-        </h3>
+        </Heading>
         {/* 列映射在 action 里(服务端)——普通函数不能跨 Server→Client 边界。 */}
         <ExportButton fetchRows={exportContacts} />
       </div>

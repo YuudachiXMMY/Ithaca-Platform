@@ -3,6 +3,8 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { formatDateTime } from '@/lib/format-datetime'
 import { contactLocaleLabel, contactTopicLabel, contactStatusLabel } from '@/lib/site/labels'
+import { Anchor } from '@/components/ui/anchor'
+import { Badge } from '@/components/ui/badge'
 
 // 询盘收件箱的表格:一行一条摘要，点击行展开显示全部字段。
 //
@@ -34,8 +36,8 @@ export interface ContactView {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-neutral-500">{label}</dt>
-      <dd className="break-words whitespace-pre-wrap text-neutral-800">{children}</dd>
+      <dt className="text-ink-muted text-xs">{label}</dt>
+      <dd className="text-ink break-words whitespace-pre-wrap">{children}</dd>
     </div>
   )
 }
@@ -49,9 +51,9 @@ function ContactDetail({ c }: { c: ContactView }) {
       <Field label="咨询主题">{contactTopicLabel(c.topic)}</Field>
       <Field label="电话">
         {c.phone ? (
-          <a href={`tel:${c.phone}`} className="hover:underline">
+          <Anchor href={`tel:${c.phone}`} className="hover:underline">
             {c.phone}
-          </a>
+          </Anchor>
         ) : (
           '—'
         )}
@@ -76,12 +78,9 @@ function ContactDetail({ c }: { c: ContactView }) {
                   内容，而且除非 CSV 那边的 join 也去重，界面和导出就会漂移。本列表静态、不重排,
                   下标当 key 是安全的。 */}
               {c.programs.map((p, i) => (
-                <span
-                  key={`${p}-${i}`}
-                  className="rounded bg-neutral-200 px-1.5 py-0.5 font-mono text-xs text-neutral-700"
-                >
+                <Badge key={`${p}-${i}`} tone="neutral" className="font-mono">
                   {p}
-                </span>
+                </Badge>
               ))}
             </span>
           )}
@@ -112,9 +111,9 @@ export default function ContactsTable({ contacts }: { contacts: ContactView[] })
     })
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-neutral-200">
+    <div className="border-line overflow-x-auto rounded-lg border">
       <table className="w-full text-sm">
-        <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+        <thead className="bg-page text-ink-muted text-left text-xs">
           <tr>
             <th className="px-4 py-2 font-medium">姓名</th>
             <th className="px-4 py-2 font-medium">邮箱</th>
@@ -124,10 +123,10 @@ export default function ContactsTable({ contacts }: { contacts: ContactView[] })
             <th className="px-4 py-2 font-medium">提交时间</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-neutral-100">
+        <tbody className="divide-line divide-y">
           {contacts.length === 0 && (
             <tr>
-              <td colSpan={6} className="px-4 py-8 text-center text-neutral-500">
+              <td colSpan={6} className="text-ink-subtle px-4 py-8 text-center">
                 暂无询盘
               </td>
             </tr>
@@ -141,7 +140,7 @@ export default function ContactsTable({ contacts }: { contacts: ContactView[] })
                   // 整行可点。行内那个 <button> 不自己接 onClick —— 点击(含键盘 Enter/Space 触发的
                   // click)会冒泡到这里，所以只会切换一次，而不是切两次切回去。
                   onClick={() => toggle(c.id)}
-                  className={`cursor-pointer align-top ${isOpen ? 'bg-neutral-50' : 'hover:bg-neutral-50'}`}
+                  className={`cursor-pointer align-top ${isOpen ? 'bg-brand-50' : 'hover:bg-brand-50'}`}
                 >
                   <td className="px-4 py-2 whitespace-nowrap">
                     <button
@@ -153,9 +152,9 @@ export default function ContactsTable({ contacts }: { contacts: ContactView[] })
                       // 会把 100 个没人看的面板挂进 DOM，而且 <tr hidden> 很脆 —— UA 的
                       // [hidden]{display:none} 特异性极低，任何 display:table-row 都能盖掉它。
                       aria-controls={isOpen ? detailId : undefined}
-                      className="flex items-center gap-1.5 text-left font-medium text-neutral-800"
+                      className="text-ink flex items-center gap-1.5 text-left font-medium"
                     >
-                      <span aria-hidden className="text-xs text-neutral-400">
+                      <span aria-hidden className="text-ink-subtle text-xs">
                         {isOpen ? '▾' : '▸'}
                       </span>
                       {c.name}
@@ -163,27 +162,25 @@ export default function ContactsTable({ contacts }: { contacts: ContactView[] })
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap">
                     {/* mailto 不能同时触发展开 —— 点邮箱是"写信"，不是"看详情"。 */}
-                    <a
+                    <Anchor
                       href={`mailto:${c.email}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="text-neutral-700 hover:underline"
+                      className="hover:underline"
                     >
                       {c.email}
-                    </a>
+                    </Anchor>
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap">{c.phone ?? '—'}</td>
                   {/* 留言在列表里只留一行预览;全文在展开区(whitespace-pre-wrap 保留换行)。 */}
-                  <td className="max-w-xs truncate px-4 py-2 text-neutral-600">
-                    {c.message ?? '—'}
-                  </td>
+                  <td className="text-ink-muted max-w-xs truncate px-4 py-2">{c.message ?? '—'}</td>
                   <td className="px-4 py-2 whitespace-nowrap">{c.subscribe ? '是' : '否'}</td>
                   <td className="px-4 py-2 whitespace-nowrap tabular-nums">
                     {formatDateTime(c.createdAt)}
                   </td>
                 </tr>
                 {isOpen && (
-                  <tr id={detailId} className="bg-neutral-50">
-                    <td colSpan={6} className="border-t border-neutral-200 px-4 py-3">
+                  <tr id={detailId} className="bg-brand-50">
+                    <td colSpan={6} className="border-line border-t px-4 py-3">
                       <ContactDetail c={c} />
                     </td>
                   </tr>

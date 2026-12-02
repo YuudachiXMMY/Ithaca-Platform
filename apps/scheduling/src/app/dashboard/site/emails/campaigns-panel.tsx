@@ -8,6 +8,7 @@ import { createCampaign, deleteCampaign, sendCampaign } from '../actions'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Textarea } from '@/components/ui/field'
+import { Heading } from '@/components/ui/heading'
 
 export interface CampaignView {
   id: string
@@ -118,7 +119,7 @@ export default function CampaignsPanel({
       )}
 
       <form onSubmit={create} className="border-line flex flex-col gap-3 rounded-lg border p-5">
-        <h3 className="text-ink text-sm font-medium">新建邮件</h3>
+        <Heading level={4}>新建邮件</Heading>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-ink-muted">主题</span>
           <Input
@@ -165,7 +166,9 @@ export default function CampaignsPanel({
       )}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-ink text-sm font-medium tabular-nums">邮件（{campaigns.length}）</h3>
+        <Heading level={4} className="tabular-nums">
+          邮件（{campaigns.length}）
+        </Heading>
         <ul className="divide-line border-line divide-y rounded-lg border">
           {campaigns.length === 0 && (
             <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无邮件</li>
@@ -189,14 +192,9 @@ export default function CampaignsPanel({
                 {/* 发送中不给任何按钮:删除会级联带走投递台账(那是"谁已收到"的唯一记录),
                     重复发送则由 core 的原子抢占挡住 —— 但不该让 UI 把人引到会被拒的路上。 */}
                 {c.status !== 'sending' && c.status !== 'sent' && (
-                  <button
-                    type="button"
-                    onClick={() => send(c)}
-                    disabled={pending || !mailConfigured}
-                    className="bg-brand hover:bg-brand-600 rounded-lg px-3 py-1 text-sm text-white disabled:opacity-50"
-                  >
+                  <Button onClick={() => send(c)} disabled={pending || !mailConfigured}>
                     {c.status === 'failed' ? '重试发送' : '发送'}
-                  </button>
+                  </Button>
                 )}
                 {c.status !== 'sending' && (
                   <button

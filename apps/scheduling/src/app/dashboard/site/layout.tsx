@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { getAuthContext } from '@/auth/context'
 import SiteTabs from './site-tabs'
+import { Heading } from '@/components/ui/heading'
 
 // 官网(ithacateens.com)运营控制台。从官网仓的 SvelteKit /admin 移植。
 //
@@ -19,8 +20,8 @@ export default async function SiteAdminLayout({ children }: { children: ReactNod
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-        <h2 className="text-lg font-semibold">官网运营</h2>
-        <p className="text-xs text-neutral-500">
+        <Heading level={2}>官网运营</Heading>
+        <p className="text-ink-muted text-xs">
           ithacateens.com 的询盘、订阅者、邮件群发与站内弹窗 · 仅超级管理员可见
         </p>
       </div>
