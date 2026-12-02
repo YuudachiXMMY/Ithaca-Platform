@@ -6,6 +6,8 @@ import { upsertSharedNote, upsertStudentNote } from '@/app/dashboard/schedule/at
 import { upsertLessonStudentGrade } from './grade-actions'
 import { upsertTeachAttendance } from './attendance-actions'
 import { useFlash } from '@/app/dashboard/_components/use-flash'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/field'
 import MarkdownView from '@/lib/markdown-view'
 import type { AttendanceStatus } from '@/lib/report-stats'
 import type { SectionStudent, LessonNoteRow } from './data'
@@ -210,9 +212,9 @@ export default function LessonNotesInline({
   }
 
   return (
-    <div className="mt-1 flex flex-col gap-3 rounded border border-neutral-200 bg-neutral-50 p-3">
+    <div className="border-line bg-page mt-1 flex flex-col gap-3 rounded-sm border p-3">
       {flash && (
-        <span aria-live="polite" className="text-xs text-green-700">
+        <span aria-live="polite" className="text-success text-xs">
           {flash}
         </span>
       )}
@@ -220,30 +222,30 @@ export default function LessonNotesInline({
       <div className="flex flex-col gap-1">
         {/* B32: 父页面标题为 h2，本组内联标题原为 h5（跳过 h3/h4）——降为 h3 保持层级连续。 */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-medium text-neutral-700">本节课笔记（全班共享 · Summary）</h3>
+          <h3 className="text-ink text-xs font-medium">本节课笔记（全班共享 · Summary）</h3>
           {/* 支持 Markdown + LaTeX（$…$ / $$…$$）——预览开关让教师所见即所得地校对。 */}
           <button
             type="button"
             aria-pressed={preview}
             onClick={() => setPreview((p) => !p)}
-            className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] text-neutral-600 hover:bg-neutral-50"
+            className="border-line-strong text-ink-muted hover:bg-brand-50 rounded-sm border px-2 py-0.5 text-[11px]"
           >
             {preview ? '编辑' : '预览'}
           </button>
         </div>
         {preview ? (
           summary.trim() ? (
-            <div className="min-h-16 rounded border border-neutral-200 bg-white px-3 py-2">
+            <div className="border-line bg-surface min-h-16 rounded-sm border px-3 py-2">
               <MarkdownView>{summary}</MarkdownView>
             </div>
           ) : (
-            <p className="min-h-16 rounded border border-dashed border-neutral-300 px-3 py-2 text-sm text-neutral-400">
+            <p className="border-line-strong text-ink-subtle min-h-16 rounded-sm border border-dashed px-3 py-2 text-sm">
               暂无内容可预览
             </p>
           )
         ) : (
-          <textarea
-            className="min-h-16 rounded border border-neutral-300 px-2 py-1 text-sm"
+          <Textarea
+            className="min-h-16"
             placeholder="今天讲了…（支持 Markdown 与 LaTeX 公式，如 $E=mc^2$）"
             aria-label="本节课笔记（全班共享）"
             value={summary}
@@ -253,16 +255,11 @@ export default function LessonNotesInline({
         )}
         {canManage && (
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={pending}
-              onClick={saveSummary}
-              className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-            >
+            <Button disabled={pending} onClick={saveSummary}>
               保存笔记
-            </button>
+            </Button>
             {/* 逐条「对外开放」：勾选后该课节笔记 visibility='shared'，门户的关联学生/家长可见。 */}
-            <label className="flex items-center gap-1.5 text-xs text-neutral-600">
+            <label className="text-ink-muted flex items-center gap-1.5 text-xs">
               <input
                 type="checkbox"
                 checked={shared}
@@ -278,18 +275,18 @@ export default function LessonNotesInline({
 
       {roster.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-neutral-700">学生点评 & 成绩</h3>
+          <h3 className="text-ink text-xs font-medium">学生点评 & 成绩</h3>
           {roster.map((s) => (
             <div
               key={s.id}
               data-testid="lesson-note-student"
               data-student-id={s.id}
-              className="flex flex-col gap-1 rounded border border-neutral-200 bg-white p-2"
+              className="border-line bg-surface flex flex-col gap-1 rounded-sm border p-2"
             >
-              <span className="text-xs text-neutral-600">{s.name}</span>
+              <span className="text-ink-muted text-xs">{s.name}</span>
               {/* B34: 逐生表单控件补可访问名称（含学生名），否则屏幕阅读器只念到 placeholder，多生时无法区分。 */}
-              <textarea
-                className="min-h-12 rounded border border-neutral-300 px-2 py-1 text-sm"
+              <Textarea
+                className="min-h-12"
                 placeholder={`给 ${s.name} 的本节课点评…`}
                 aria-label={`给 ${s.name} 的点评`}
                 value={comments[s.id] ?? ''}
@@ -301,7 +298,7 @@ export default function LessonNotesInline({
                 data-testid="lesson-note-attendance"
                 data-student-id={s.id}
               >
-                <span className="text-xs text-neutral-500">出勤</span>
+                <span className="text-ink-subtle text-xs">出勤</span>
                 {ATT_LABELS.map((a) => (
                   <button
                     key={a.value}
@@ -309,10 +306,10 @@ export default function LessonNotesInline({
                     aria-pressed={attendance[s.id] === a.value}
                     disabled={!canManage || pending}
                     onClick={() => markAttendance(s.id, a.value)}
-                    className={`rounded px-2 py-1 text-xs disabled:opacity-50 ${
+                    className={`rounded-sm px-2 py-1 text-xs disabled:opacity-50 ${
                       attendance[s.id] === a.value
-                        ? 'bg-neutral-900 text-white'
-                        : 'border border-neutral-300 text-neutral-600 hover:bg-neutral-50'
+                        ? 'bg-brand text-white'
+                        : 'border-line-strong text-ink-muted hover:bg-brand-50 border'
                     }`}
                   >
                     {a.label}
@@ -320,20 +317,20 @@ export default function LessonNotesInline({
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-neutral-500">成绩</span>
+                <span className="text-ink-subtle text-xs">成绩</span>
                 <input
                   type="number"
-                  className="w-20 rounded border border-neutral-300 px-2 py-1 text-sm tabular-nums"
+                  className="border-line-strong bg-surface text-ink w-20 rounded-sm border px-2 py-1 text-sm tabular-nums"
                   placeholder="分数"
                   aria-label={`${s.name} 的成绩分数`}
                   value={grades[s.id]?.score ?? ''}
                   readOnly={!canManage}
                   onChange={(e) => setGradeField(s.id, 'score', e.target.value)}
                 />
-                <span className="text-xs text-neutral-400">/</span>
+                <span className="text-ink-subtle text-xs">/</span>
                 <input
                   type="number"
-                  className="w-20 rounded border border-neutral-300 px-2 py-1 text-sm tabular-nums"
+                  className="border-line-strong bg-surface text-ink w-20 rounded-sm border px-2 py-1 text-sm tabular-nums"
                   placeholder="满分"
                   aria-label={`${s.name} 的成绩满分`}
                   value={grades[s.id]?.maxScore ?? ''}
@@ -346,7 +343,7 @@ export default function LessonNotesInline({
                       type="button"
                       disabled={pending}
                       onClick={() => saveComment(s.id)}
-                      className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50 disabled:opacity-50"
+                      className="border-line-strong hover:bg-brand-50 rounded-sm border px-3 py-1 text-xs disabled:opacity-50"
                     >
                       保存点评
                     </button>
@@ -354,7 +351,7 @@ export default function LessonNotesInline({
                       type="button"
                       disabled={pending}
                       onClick={() => saveGrade(s.id)}
-                      className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50 disabled:opacity-50"
+                      className="border-line-strong hover:bg-brand-50 rounded-sm border px-3 py-1 text-xs disabled:opacity-50"
                     >
                       保存成绩
                     </button>
@@ -367,15 +364,10 @@ export default function LessonNotesInline({
       )}
 
       {canManage && (
-        <div className="flex justify-end border-t border-neutral-200 pt-2">
-          <button
-            type="button"
-            disabled={pending}
-            onClick={saveAll}
-            className="rounded bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
-          >
+        <div className="border-line flex justify-end border-t pt-2">
+          <Button disabled={pending} onClick={saveAll}>
             一键保存全部更改
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -11,6 +11,8 @@ import {
   type RosterEntry,
 } from './attendance-actions'
 import { cancelLessonAction, updateLessonAction, getLessonMeta } from './actions'
+import { Button } from '@/components/ui/button'
+import { Input, Textarea } from '@/components/ui/field'
 
 type AttStatus = 'present' | 'absent' | 'late' | 'excused'
 const STATUS_LABELS: { value: AttStatus; label: string }[] = [
@@ -320,7 +322,7 @@ export default function LessonDetail({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="cs-enter-panel flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto bg-white p-6 shadow-xl outline-none"
+        className="cs-enter-panel bg-surface flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto p-6 shadow-xl outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -329,7 +331,7 @@ export default function LessonDetail({
           </h3>
           <button
             type="button"
-            className="text-sm text-neutral-500 hover:text-neutral-900"
+            className="text-ink-subtle hover:text-ink text-sm"
             onClick={onClose}
           >
             关闭
@@ -337,43 +339,36 @@ export default function LessonDetail({
         </div>
 
         <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium text-neutral-700">上课地点 / 网课链接</h4>
-          <input
+          <h4 className="text-ink text-sm font-medium">上课地点 / 网课链接</h4>
+          <Input
             aria-label="上课地点"
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
             placeholder="上课地点（教室 / 线下地址）"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
-          <input
+          <Input
             aria-label="网课链接"
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
             placeholder="网课链接（Zoom / 腾讯会议）https://…"
             value={meetingUrl}
             onChange={(e) => setMeetingUrl(e.target.value)}
           />
-          <button
-            type="button"
-            disabled={pending}
-            className="self-start rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-            onClick={saveMeta}
-          >
+          <Button disabled={pending} className="self-start" onClick={saveMeta}>
             保存地点/链接
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium text-neutral-700">出勤</h4>
-          {loading && <p className="text-xs text-neutral-500">加载中…</p>}
+          <h4 className="text-ink text-sm font-medium">出勤</h4>
+          {loading && <p className="text-ink-subtle text-xs">加载中…</p>}
           {!loading && roster.length === 0 && (
-            <p className="text-xs text-neutral-500">该班级暂无在读学生</p>
+            <p className="text-ink-subtle text-xs">该班级暂无在读学生</p>
           )}
           {roster.map((e) => (
             <div
               key={e.studentId}
               data-testid="attendance-row"
               data-student-id={e.studentId}
-              className="flex items-center justify-between rounded border border-neutral-200 px-3 py-2"
+              className="border-line flex items-center justify-between rounded-sm border px-3 py-2"
             >
               <span className="text-sm">{e.name}</span>
               <div className="flex gap-1">
@@ -384,10 +379,10 @@ export default function LessonDetail({
                     aria-pressed={e.status === s.value}
                     disabled={pending}
                     onClick={() => mark(e.studentId, s.value)}
-                    className={`rounded px-2 py-1 text-xs ${
+                    className={`rounded-sm px-2 py-1 text-xs ${
                       e.status === s.value
-                        ? 'bg-neutral-900 text-white'
-                        : 'border border-neutral-300 text-neutral-600 hover:bg-neutral-50'
+                        ? 'bg-brand text-white'
+                        : 'border-line-strong text-ink-muted hover:bg-brand-50 border'
                     }`}
                   >
                     {s.label}
@@ -399,25 +394,20 @@ export default function LessonDetail({
         </div>
 
         <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium text-neutral-700">本节课笔记（全班共享 · Summary）</h4>
-          <textarea
+          <h4 className="text-ink text-sm font-medium">本节课笔记（全班共享 · Summary）</h4>
+          <Textarea
             aria-label="本节课笔记（全班共享）"
-            className="min-h-20 rounded border border-neutral-300 px-2 py-1 text-sm"
+            className="min-h-20"
             placeholder="今天讲了…"
             value={sharedNote}
             onChange={(ev) => setSharedNote(ev.target.value)}
           />
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={pending}
-              className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-              onClick={saveShared}
-            >
+            <Button disabled={pending} onClick={saveShared}>
               保存笔记
-            </button>
+            </Button>
             {/* 逐条「对外开放」：勾选后该课节笔记 visibility='shared'，门户的关联学生/家长可见。新笔记默认勾选。 */}
-            <label className="flex items-center gap-1.5 text-xs text-neutral-600">
+            <label className="text-ink-muted flex items-center gap-1.5 text-xs">
               <input
                 type="checkbox"
                 checked={shared}
@@ -432,61 +422,56 @@ export default function LessonDetail({
 
         {!loading && roster.length > 0 && (
           <div className="flex flex-col gap-2">
-            <h4 className="text-sm font-medium text-neutral-700">学生点评（每人独立）</h4>
+            <h4 className="text-ink text-sm font-medium">学生点评（每人独立）</h4>
             {roster.map((e) => (
               <div key={e.studentId} className="flex flex-col gap-1">
-                <span className="text-xs text-neutral-600">{e.name}</span>
-                <textarea
+                <span className="text-ink-muted text-xs">{e.name}</span>
+                <Textarea
                   aria-label={`给 ${e.name} 的本节课点评`}
-                  className="min-h-14 rounded border border-neutral-300 px-2 py-1 text-sm"
+                  className="min-h-14"
                   placeholder={`给 ${e.name} 的本节课点评…`}
                   value={comments[e.studentId] ?? ''}
                   onChange={(ev) =>
                     setComments((prev) => ({ ...prev, [e.studentId]: ev.target.value }))
                   }
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   disabled={pending}
-                  className="self-start rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50 disabled:opacity-50"
+                  className="self-start"
                   onClick={() => saveComment(e.studentId)}
                 >
                   保存点评
-                </button>
+                </Button>
               </div>
             ))}
           </div>
         )}
 
         {msg && (
-          <p aria-live="polite" className="text-xs text-green-700">
+          <p aria-live="polite" className="text-success text-xs">
             {msg}
           </p>
         )}
         {errorMsg && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-critical text-xs">
             {errorMsg}
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-neutral-200 pt-4">
+        <div className="border-line mt-auto flex items-center justify-between gap-2 border-t pt-4">
           <button
             data-testid="lesson-cancel"
             type="button"
             disabled={pending}
-            className="rounded border border-red-300 px-3 py-1 text-xs text-red-600 hover:bg-red-50"
+            className="border-critical/30 text-critical hover:bg-critical/10 rounded-sm border px-3 py-1 text-xs"
             onClick={cancelOne}
           >
             取消这一节
           </button>
-          <button
-            type="button"
-            disabled={pending || loading}
-            className="rounded bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
-            onClick={saveAll}
-          >
+          <Button disabled={pending || loading} onClick={saveAll}>
             一键保存所有更改
-          </button>
+          </Button>
         </div>
       </div>
     </div>

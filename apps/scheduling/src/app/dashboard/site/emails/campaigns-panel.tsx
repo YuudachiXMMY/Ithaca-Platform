@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation'
 import { formatDateTime } from '@/lib/format-datetime'
 import { campaignStatusLabel } from '@/lib/site/labels'
 import { createCampaign, deleteCampaign, sendCampaign } from '../actions'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input, Textarea } from '@/components/ui/field'
 
 export interface CampaignView {
   id: string
@@ -16,11 +19,11 @@ export interface CampaignView {
   createdAt: Date
 }
 
-const STATUS_CLASS: Record<string, string> = {
-  draft: 'bg-neutral-100 text-neutral-600',
-  sending: 'bg-blue-50 text-blue-700',
-  sent: 'bg-green-50 text-green-700',
-  failed: 'bg-red-50 text-red-700',
+const STATUS_TONE: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'critical'> = {
+  draft: 'neutral',
+  sending: 'info',
+  sent: 'success',
+  failed: 'critical',
 }
 
 export default function CampaignsPanel({
@@ -108,83 +111,75 @@ export default function CampaignsPanel({
   return (
     <div className="flex flex-col gap-6">
       {!mailConfigured && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p className="border-warning/30 bg-warning/10 text-warning rounded-lg border px-4 py-3 text-sm">
           服务器未配置邮件发送（SMTP），当前只能创建和编辑草稿，发送会被拒绝。 配置 SMTP_HOST /
           SMTP_USER / SMTP_PASSWORD 后即可群发。
         </p>
       )}
 
-      <form
-        onSubmit={create}
-        className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-5"
-      >
-        <h3 className="text-sm font-medium text-neutral-700">新建邮件</h3>
+      <form onSubmit={create} className="border-line flex flex-col gap-3 rounded-lg border p-5">
+        <h3 className="text-ink text-sm font-medium">新建邮件</h3>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-neutral-600">主题</span>
-          <input
+          <span className="text-ink-muted">主题</span>
+          <Input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             required
             maxLength={300}
-            className="rounded-lg border border-neutral-200 px-3 py-2"
             placeholder="例如：秋季营地报名开放"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-neutral-600">正文（HTML）</span>
-          <textarea
+          <span className="text-ink-muted">正文（HTML）</span>
+          <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
             required
             rows={8}
-            className="rounded-lg border border-neutral-200 px-3 py-2 font-mono text-xs"
+            className="font-mono text-xs!"
             placeholder="<p>各位家长好……</p>"
           />
           {/* 正文按 HTML 原样发出(官网原版即如此)。这里不做净化:作者是超级管理员本人,
               收件人是订阅者的邮件客户端 —— 邮件客户端本身会剥掉脚本。但要提醒一句,
               免得有人把不受信任的内容粘进来。 */}
-          <span className="text-xs text-neutral-500">
+          <span className="text-ink-subtle text-xs">
             正文按 HTML 原样发送。请勿粘贴来源不可信的内容。
           </span>
         </label>
         <div className="flex items-center gap-3">
-          <button
+          <Button
             type="submit"
             disabled={pending || !subject.trim() || !body.trim()}
-            className="self-start rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="self-start"
           >
             {pending ? '处理中…' : '保存为草稿'}
-          </button>
-          <span className="text-xs text-neutral-500 tabular-nums">
+          </Button>
+          <span className="text-ink-subtle text-xs tabular-nums">
             当前订阅中：{activeSubscribers} 人
           </span>
         </div>
       </form>
 
       {(msg || error) && (
-        <p className={error ? 'text-sm text-red-600' : 'text-sm text-green-700'}>{error ?? msg}</p>
+        <p className={error ? 'text-critical text-sm' : 'text-success text-sm'}>{error ?? msg}</p>
       )}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
-          邮件（{campaigns.length}）
-        </h3>
-        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+        <h3 className="text-ink text-sm font-medium tabular-nums">邮件（{campaigns.length}）</h3>
+        <ul className="divide-line border-line divide-y rounded-lg border">
           {campaigns.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-neutral-500">暂无邮件</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无邮件</li>
           )}
           {campaigns.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">{c.subject}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs ${STATUS_CLASS[c.status] ?? 'bg-neutral-100 text-neutral-600'}`}
-                  >
+                  <Badge tone={STATUS_TONE[c.status] ?? 'neutral'}>
                     {campaignStatusLabel(c.status)}
-                  </span>
+                  </Badge>
                 </div>
-                <p className="text-xs text-neutral-500 tabular-nums">
+                <p className="text-ink-subtle text-xs tabular-nums">
                   创建于 {formatDateTime(c.createdAt)}
                   {c.status === 'sent' && ` · 送达 ${c.recipientCount} 人`}
                   {c.sentAt && ` · 发送于 ${formatDateTime(c.sentAt)}`}
@@ -198,7 +193,7 @@ export default function CampaignsPanel({
                     type="button"
                     onClick={() => send(c)}
                     disabled={pending || !mailConfigured}
-                    className="rounded-lg bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
+                    className="bg-brand hover:bg-brand-600 rounded-lg px-3 py-1 text-sm text-white disabled:opacity-50"
                   >
                     {c.status === 'failed' ? '重试发送' : '发送'}
                   </button>
@@ -208,7 +203,7 @@ export default function CampaignsPanel({
                     type="button"
                     onClick={() => remove(c)}
                     disabled={pending}
-                    className="text-sm text-red-600 hover:underline disabled:opacity-50"
+                    className="text-critical text-sm hover:underline disabled:opacity-50"
                   >
                     删除
                   </button>

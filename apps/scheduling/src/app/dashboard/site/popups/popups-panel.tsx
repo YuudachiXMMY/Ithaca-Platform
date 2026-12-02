@@ -6,6 +6,9 @@ import { APP_TIME_ZONE } from '@/lib/timezone'
 import { formatDateTime } from '@/lib/format-datetime'
 import { toLocalInput, fromLocalInput } from '@/lib/site/form-time'
 import { createPopup, updatePopup, deletePopup } from '../actions'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input, Textarea } from '@/components/ui/field'
 
 export interface PopupView {
   id: string
@@ -149,23 +152,16 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
     })
   }
 
-  const field = 'rounded-lg border border-neutral-200 px-3 py-2'
-
   return (
     <div className="flex flex-col gap-6">
-      <form
-        onSubmit={submit}
-        className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-5"
-      >
+      <form onSubmit={submit} className="border-line flex flex-col gap-3 rounded-lg border p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-medium text-neutral-700">
-            {editing ? '编辑弹窗' : '新建弹窗'}
-          </h3>
+          <h3 className="text-ink text-sm font-medium">{editing ? '编辑弹窗' : '新建弹窗'}</h3>
           {editing && (
             <button
               type="button"
               onClick={() => setDraft(EMPTY)}
-              className="text-xs text-neutral-500 hover:underline"
+              className="text-ink-subtle text-xs hover:underline"
             >
               取消编辑
             </button>
@@ -173,81 +169,75 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
         </div>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-neutral-600">标题</span>
-          <input
+          <span className="text-ink-muted">标题</span>
+          <Input
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             required
             maxLength={200}
-            className={field}
           />
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-neutral-600">内容</span>
-          <textarea
+          <span className="text-ink-muted">内容</span>
+          <Textarea
             value={draft.content}
             onChange={(e) => setDraft({ ...draft, content: e.target.value })}
             required
             rows={4}
             maxLength={5000}
-            className={field}
           />
         </label>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-600">按钮文案（可空）</span>
-            <input
+            <span className="text-ink-muted">按钮文案（可空）</span>
+            <Input
               value={draft.buttonText}
               onChange={(e) => setDraft({ ...draft, buttonText: e.target.value })}
               maxLength={100}
-              className={field}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-600">按钮链接（可空）</span>
-            <input
+            <span className="text-ink-muted">按钮链接（可空）</span>
+            <Input
               value={draft.buttonLink}
               onChange={(e) => setDraft({ ...draft, buttonLink: e.target.value })}
               placeholder="https://…"
-              className={field}
             />
             {/* 这个值会进官网每个访客浏览器的 <a href>。服务端只放行 http(s)(javascript: /
                 data: 是存储型 XSS),这里把规则明说出来，免得人填了 mailto: 再被拒。 */}
-            <span className="text-xs text-neutral-500">只接受 http(s) 链接</span>
+            <span className="text-ink-subtle text-xs">只接受 http(s) 链接</span>
           </label>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-600">开始时间（可空 = 立即）</span>
-            <input
+            <span className="text-ink-muted">开始时间（可空 = 立即）</span>
+            <Input
               type="datetime-local"
               value={draft.startDate}
               onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-              className={field}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="text-neutral-600">结束时间（可空 = 不过期）</span>
-            <input
+            <span className="text-ink-muted">结束时间（可空 = 不过期）</span>
+            <Input
               type="datetime-local"
               value={draft.endDate}
               onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
-              className={field}
             />
           </label>
         </div>
-        <p className="text-xs text-neutral-500">时间按 {APP_TIME_ZONE} 解读</p>
+        <p className="text-ink-subtle text-xs">时间按 {APP_TIME_ZONE} 解读</p>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-neutral-600">展示规则（JSON，可空）</span>
-          <input
+          <span className="text-ink-muted">展示规则（JSON，可空）</span>
+          <Input
             value={draft.displayRules}
             onChange={(e) => setDraft({ ...draft, displayRules: e.target.value })}
             placeholder={'{"pages":[],"frequency":"once"}'}
-            className={`${field} font-mono text-xs`}
+            className="font-mono text-xs!"
           />
         </label>
 
@@ -257,30 +247,28 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
             checked={draft.isActive}
             onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })}
           />
-          <span className="text-neutral-700">启用</span>
-          <span className="text-xs text-neutral-500">（官网同一时刻只显示最新一条生效的弹窗）</span>
+          <span className="text-ink">启用</span>
+          <span className="text-ink-subtle text-xs">（官网同一时刻只显示最新一条生效的弹窗）</span>
         </label>
 
-        <button
+        <Button
           type="submit"
           disabled={pending || !draft.title.trim() || !draft.content.trim()}
-          className="self-start rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+          className="self-start"
         >
           {pending ? '处理中…' : editing ? '保存' : '创建'}
-        </button>
+        </Button>
       </form>
 
       {(msg || error) && (
-        <p className={error ? 'text-sm text-red-600' : 'text-sm text-green-700'}>{error ?? msg}</p>
+        <p className={error ? 'text-critical text-sm' : 'text-success text-sm'}>{error ?? msg}</p>
       )}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
-          弹窗（{popups.length}）
-        </h3>
-        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+        <h3 className="text-ink text-sm font-medium tabular-nums">弹窗（{popups.length}）</h3>
+        <ul className="divide-line border-line divide-y rounded-lg border">
           {popups.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-neutral-500">暂无弹窗</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无弹窗</li>
           )}
           {popups.map((p) => (
             <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
@@ -288,25 +276,19 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">{p.title}</span>
                   {p.live ? (
-                    <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700">
-                      官网正在显示
-                    </span>
+                    <Badge tone="success">官网正在显示</Badge>
                   ) : p.isActive ? (
                     // 启用了但不在时间窗内 —— 这个区分很重要:运营方点了"启用"却看不到弹窗时,
                     // 第一反应是以为坏了，而真相通常是时间窗没到或已过。
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
-                      已启用 · 不在时间窗内
-                    </span>
+                    <Badge tone="warning">已启用 · 不在时间窗内</Badge>
                   ) : (
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
-                      未启用
-                    </span>
+                    <Badge tone="neutral">未启用</Badge>
                   )}
                 </div>
-                <p className="max-w-xl text-xs break-words whitespace-pre-wrap text-neutral-600">
+                <p className="text-ink-muted max-w-xl text-xs break-words whitespace-pre-wrap">
                   {p.content}
                 </p>
-                <p className="text-xs text-neutral-500 tabular-nums">
+                <p className="text-ink-subtle text-xs tabular-nums">
                   {p.startDate || p.endDate
                     ? `${formatDateTime(p.startDate)} → ${formatDateTime(p.endDate)}`
                     : '无时间限制'}
@@ -318,7 +300,7 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
                   type="button"
                   onClick={() => setDraft(toDraft(p))}
                   disabled={pending}
-                  className="rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:bg-neutral-50 disabled:opacity-50"
+                  className="border-line hover:bg-brand-50 rounded-lg border px-3 py-1 text-sm disabled:opacity-50"
                 >
                   编辑
                 </button>
@@ -326,7 +308,7 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
                   type="button"
                   onClick={() => remove(p)}
                   disabled={pending}
-                  className="text-sm text-red-600 hover:underline disabled:opacity-50"
+                  className="text-critical text-sm hover:underline disabled:opacity-50"
                 >
                   删除
                 </button>
