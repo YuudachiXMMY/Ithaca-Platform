@@ -130,7 +130,11 @@ export default function ReportPanel({
           <h3 className="text-ink-muted text-sm font-medium">生成报告草稿</h3>
           {/* B18: 为 select/date/标题控件补可访问名称（WCAG 1.3.1/3.3.2/4.1.2）。 */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-            <Select aria-label="选择学生" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+            <Select
+              aria-label="选择学生"
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+            >
               {students.length === 0 && <option value="">无在读学生</option>}
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
