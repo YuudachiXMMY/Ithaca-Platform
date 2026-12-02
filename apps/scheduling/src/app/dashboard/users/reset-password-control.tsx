@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { resetUserPassword } from './staff-actions'
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_MESSAGE } from '@/auth/password-policy'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/field'
 
 // Per-row "重置密码" control for the users page (all four tabs). Serializable props only (no function
 // props) so an RSC tab can render it. The server tab decides WHETHER to render it (tier + self visibility);
@@ -42,17 +44,16 @@ export default function ResetPasswordControl({
   if (!open) {
     return (
       <span className="flex items-center gap-1">
-        <button
-          type="button"
-          className="rounded border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-50"
+        <Button
+          variant="secondary"
           onClick={() => {
             setDone(false)
             setOpen(true)
           }}
         >
           {label}
-        </button>
-        {done && <span className="text-xs text-green-700">已重置</span>}
+        </Button>
+        {done && <span className="text-success text-xs">已重置</span>}
       </span>
     )
   }
@@ -65,26 +66,20 @@ export default function ResetPasswordControl({
       }}
       className="flex flex-wrap items-center gap-1"
     >
-      <input
+      <Input
         type="password"
-        className="rounded border border-neutral-300 px-2 py-0.5 text-xs"
         placeholder={`新密码（至少 ${MIN_PASSWORD_LENGTH} 位）`}
         aria-label="新密码"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete="new-password"
       />
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-neutral-900 px-2 py-0.5 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? '重置中…' : '确认'}
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        variant="secondary"
         disabled={pending}
-        className="rounded border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-50"
         onClick={() => {
           setOpen(false)
           setError(null)
@@ -92,8 +87,8 @@ export default function ResetPasswordControl({
         }}
       >
         取消
-      </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      </Button>
+      {error && <span className="text-critical text-xs">{error}</span>}
     </form>
   )
 }

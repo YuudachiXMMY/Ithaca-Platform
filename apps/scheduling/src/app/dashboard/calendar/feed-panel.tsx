@@ -126,14 +126,9 @@ export default function FeedPanel({
         <Button variant="secondary" disabled={pending} onClick={rotate}>
           重新生成链接
         </Button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={revoke}
-          className="border-critical/30 text-critical hover:bg-critical/10 rounded-sm border px-3 py-1 text-xs disabled:opacity-50"
-        >
+        <Button variant="critical" disabled={pending} onClick={revoke}>
           停用
-        </button>
+        </Button>
       </div>
 
       {msg && (

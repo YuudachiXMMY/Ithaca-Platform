@@ -7,6 +7,7 @@ import StudentsTab from './students-tab'
 import ParentsTab from './parents-tab'
 import TeachersTab from './teachers-tab'
 import AdminsTab from './admins-tab'
+import { Heading } from '@/components/ui/heading'
 
 function TabLink({
   href,
@@ -23,8 +24,8 @@ function TabLink({
       aria-current={active ? 'page' : undefined}
       className={
         active
-          ? 'rounded-full bg-neutral-900 px-3 py-1 text-white'
-          : 'rounded-full px-3 py-1 text-neutral-600 hover:bg-neutral-100'
+          ? 'bg-brand rounded-full px-3 py-1 text-white'
+          : 'text-ink-muted hover:bg-brand-50 rounded-full px-3 py-1'
       }
     >
       {children}
@@ -55,7 +56,7 @@ export default async function UsersPage({
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h2 className="text-lg font-semibold">用户管理</h2>
+        <Heading level={2}>用户管理</Heading>
         <nav className="flex gap-1 text-sm">
           <TabLink href="/dashboard/users?tab=students" active={tab === 'students'}>
             学生

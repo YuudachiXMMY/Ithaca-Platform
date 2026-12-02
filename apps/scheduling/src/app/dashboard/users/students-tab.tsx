@@ -13,6 +13,8 @@ import { LinkControl, UnlinkButton } from './link-control'
 import ResetPasswordControl from './reset-password-control'
 import AccountNotes from './account-notes'
 import { formatDateTime } from '@/lib/format-datetime'
+import { Heading } from '@/components/ui/heading'
+import { Badge } from '@/components/ui/badge'
 
 // Students tab of /dashboard/users — the former /dashboard/students page, moved here verbatim, plus a
 // per-student "关联账号" row (assign an existing portal account to this student, or unlink one). The
@@ -63,16 +65,16 @@ export default async function StudentsTab() {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">学生</h2>
+        <Heading level={2}>学生</Heading>
       </div>
       <StudentForm />
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
+        <h3 className="text-ink-muted text-sm font-medium tabular-nums">
           在读学生（{active.length}）
         </h3>
-        <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+        <ul className="divide-line border-line divide-y rounded-md border">
           {active.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-neutral-500">暂无学生</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无学生</li>
           )}
           {active.map((s) => {
             const linked = linkedByStudent.get(s.id) ?? []
@@ -85,10 +87,10 @@ export default async function StudentsTab() {
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">{s.name}</span>
-                    <span className="text-xs text-neutral-500">
+                    <span className="text-ink-subtle text-xs">
                       {s.schoolGrade ?? '—'} · 微信 {s.parentWechat ?? '—'}
                     </span>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-ink-subtle text-xs">
                       创建于 {formatDateTime(s.createdAt)} · 最近修改 {formatDateTime(s.updatedAt)}
                     </span>
                   </div>
@@ -106,7 +108,7 @@ export default async function StudentsTab() {
                     const logins = studentLoginsByStudent.get(s.id) ?? []
                     if (logins.length === 0) {
                       return (
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                        <div className="text-ink-subtle flex flex-wrap items-center gap-2 text-xs">
                           <span>学生登录：未开通</span>
                           <PortalAccountForm
                             studentId={s.id}
@@ -118,12 +120,12 @@ export default async function StudentsTab() {
                       )
                     }
                     return (
-                      <div className="flex flex-col gap-1.5 text-xs text-neutral-500">
+                      <div className="text-ink-subtle flex flex-col gap-1.5 text-xs">
                         {logins.map((l) => (
                           <div key={l.userId} className="flex flex-wrap items-center gap-2">
                             <span>
                               学生登录：
-                              <span className="font-mono text-neutral-600">{l.email}</span>
+                              <span className="text-ink-muted font-mono">{l.email}</span>
                             </span>
                             <ResetPasswordControl targetUserId={l.userId} />
                           </div>
@@ -133,21 +135,20 @@ export default async function StudentsTab() {
                   })()}
                 {canManageUsers && (
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-neutral-500">
+                    <span className="text-ink-subtle text-xs">
                       关联账号
-                      {linked.length === 0 && <span className="text-neutral-400">：暂无</span>}
+                      {linked.length === 0 && <span className="text-ink-subtle">：暂无</span>}
                     </span>
                     {linked.length > 0 && (
                       <ul className="flex flex-wrap gap-2">
                         {linked.map((l) => (
-                          <li
-                            key={l.userId}
-                            className="flex items-center gap-1 rounded bg-neutral-100 px-2 py-0.5 text-xs"
-                          >
-                            <span>
-                              {l.name}（{l.role}）
-                            </span>
-                            <UnlinkButton userId={l.userId} studentId={s.id} />
+                          <li key={l.userId}>
+                            <Badge>
+                              <span>
+                                {l.name}（{l.role}）
+                              </span>
+                              <UnlinkButton userId={l.userId} studentId={s.id} />
+                            </Badge>
                           </li>
                         ))}
                       </ul>
@@ -166,10 +167,10 @@ export default async function StudentsTab() {
       </div>
       {canManageUsers && orphanStudentAccounts.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
+          <h3 className="text-ink-muted text-sm font-medium tabular-nums">
             未关联学生的学生账号（{orphanStudentAccounts.length}）
           </h3>
-          <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+          <ul className="divide-line border-line divide-y rounded-md border">
             {orphanStudentAccounts.map((u) => (
               <li
                 key={u.userId}
@@ -177,10 +178,10 @@ export default async function StudentsTab() {
               >
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">
-                    {u.name} <span className="text-xs font-normal text-neutral-500">{u.role}</span>
+                    {u.name} <span className="text-ink-subtle text-xs font-normal">{u.role}</span>
                   </span>
-                  <span className="font-mono text-xs text-neutral-500">{u.email}</span>
-                  <span className="text-xs text-neutral-400">
+                  <span className="text-ink-subtle font-mono text-xs">{u.email}</span>
+                  <span className="text-ink-subtle text-xs">
                     尚未关联任何在读学生，可在上方学生条目「关联家长/学生账号」中关联
                   </span>
                 </div>
@@ -192,14 +193,14 @@ export default async function StudentsTab() {
       )}
       {archived.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
+          <h3 className="text-ink-muted text-sm font-medium tabular-nums">
             已归档（{archived.length}）
           </h3>
-          <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+          <ul className="divide-line border-line divide-y rounded-md border">
             {archived.map((s) => (
               <li
                 key={s.id}
-                className="flex items-center justify-between px-4 py-3 text-sm text-neutral-500"
+                className="text-ink-subtle flex items-center justify-between px-4 py-3 text-sm"
               >
                 <span>{s.name}</span>
                 <StudentRestore studentId={s.id} />

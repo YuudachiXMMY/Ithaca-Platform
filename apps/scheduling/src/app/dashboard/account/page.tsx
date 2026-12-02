@@ -1,6 +1,7 @@
 import { requireAuthContext } from '@/auth/context'
 import ChangePasswordForm from '@/components/change-password-form'
 import LogoutButton from '@/app/dashboard/logout-button'
+import { Heading } from '@/components/ui/heading'
 
 // Staff account settings (/dashboard/account) — currently just self-service password change. requireAuthContext
 // bounces an unauthenticated hit to /login; any signed-in staff member may change their OWN password (the
@@ -12,13 +13,13 @@ export default async function AccountPage() {
   await requireAuthContext()
   return (
     <section className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold">账户设置</h2>
+      <Heading level={2}>账户设置</Heading>
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700">修改密码</h3>
+        <h3 className="text-ink font-medium">修改密码</h3>
         <ChangePasswordForm />
       </div>
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700">会话</h3>
+        <h3 className="text-ink font-medium">会话</h3>
         <LogoutButton />
       </div>
     </section>

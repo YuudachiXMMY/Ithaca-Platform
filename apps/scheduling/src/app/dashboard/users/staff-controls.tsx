@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { setStaffRole, deactivateStaff, reactivateStaff } from './staff-actions'
+import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/field'
 
 // Per-row staff controls. All props are serializable (no function props) so these Client Components can be
 // rendered by the RSC teachers/admins tabs. The server tab decides WHETHER to render each control (tier +
@@ -53,8 +55,7 @@ export function StaffRoleControl({
 
   return (
     <span className="flex items-center gap-1">
-      <select
-        className="rounded border border-neutral-300 px-2 py-0.5 text-xs disabled:opacity-50"
+      <Select
         value={role}
         disabled={pending}
         aria-label="角色"
@@ -65,8 +66,8 @@ export function StaffRoleControl({
             {o.label}
           </option>
         ))}
-      </select>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      </Select>
+      {error && <span className="text-critical text-xs">{error}</span>}
     </span>
   )
 }
@@ -91,19 +92,10 @@ export function StaffActiveToggle({ userId, banned }: { userId: string; banned: 
 
   return (
     <span className="flex items-center gap-1">
-      <button
-        type="button"
-        disabled={pending}
-        className={
-          banned
-            ? 'rounded border border-green-300 px-2 py-0.5 text-xs text-green-700 hover:bg-green-50 disabled:opacity-50'
-            : 'rounded border border-red-300 px-2 py-0.5 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50'
-        }
-        onClick={toggle}
-      >
+      <Button variant={banned ? 'secondary' : 'critical'} disabled={pending} onClick={toggle}>
         {pending ? '处理中…' : banned ? '启用' : '停用'}
-      </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      </Button>
+      {error && <span className="text-critical text-xs">{error}</span>}
     </span>
   )
 }

@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { linkPortalUser, unlinkPortalUser } from './user-actions'
+import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/field'
 
 type LinkOption = { value: string; label: string }
 
@@ -48,28 +50,18 @@ export function LinkControl(props: LinkControlProps) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
-        className="rounded border border-neutral-300 px-2 py-1 text-xs"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        aria-label={label}
-      >
+      <Select value={value} onChange={(e) => setValue(e.target.value)} aria-label={label}>
         <option value="">{label}</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
-      <button
-        type="button"
-        disabled={pending || !value}
-        className="rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-50 disabled:opacity-50"
-        onClick={submit}
-      >
+      </Select>
+      <Button disabled={pending || !value} onClick={submit}>
         {pending ? '关联中…' : '关联'}
-      </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      </Button>
+      {error && <span className="text-critical text-xs">{error}</span>}
     </div>
   )
 }
@@ -97,12 +89,12 @@ export function UnlinkButton({ userId, studentId }: { userId: string; studentId:
       <button
         type="button"
         disabled={pending}
-        className="rounded border border-neutral-300 px-1.5 py-0.5 text-[11px] text-neutral-500 hover:bg-neutral-50 disabled:opacity-50"
+        className="border-line-strong text-ink-subtle hover:bg-brand-50 rounded border px-1.5 py-0.5 text-[11px] disabled:opacity-50"
         onClick={submit}
       >
         {pending ? '解绑中…' : '解绑'}
       </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error && <span className="text-critical text-xs">{error}</span>}
     </>
   )
 }
