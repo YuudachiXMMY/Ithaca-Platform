@@ -7,6 +7,8 @@ import {
   rotateSectionShare,
   revokeSectionShare,
 } from './section-share-actions'
+import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
 
 // 功能2 — section mirror of students/export-panel.tsx. Generate / copy / rotate / revoke a public
 // /sec/{token} link for THIS class section.
@@ -87,85 +89,75 @@ export default function SectionSharePanel({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 shadow-sm">
-      <span className="text-sm font-medium text-neutral-700">班级课表分享链接</span>
+    <Panel className="flex flex-col gap-3 p-4">
+      <span className="text-ink text-sm font-medium">班级课表分享链接</span>
       {shareUrl ? (
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-neutral-500">分享链接</span>
+          <span className="text-ink-subtle text-xs font-medium">分享链接</span>
           <div className="flex items-center gap-2">
-            <code className="rounded bg-neutral-100 px-1 py-0.5 text-sm break-all text-neutral-800">
+            <code className="bg-page text-ink rounded-sm px-1 py-0.5 text-sm break-all">
               {shareUrl}
             </code>
             <button
               type="button"
               disabled={pending}
               onClick={() => copy(shareUrl)}
-              className="shrink-0 rounded border border-neutral-300 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+              className="border-line-strong text-ink hover:bg-brand-50 shrink-0 rounded-sm border px-2 py-1 text-xs disabled:opacity-50"
             >
               复制
             </button>
           </div>
         </div>
       ) : (
-        <p className="text-sm text-neutral-600">尚未生成分享链接。</p>
+        <p className="text-ink-muted text-sm">尚未生成分享链接。</p>
       )}
 
       {calendarUrl && (
-        <div className="flex flex-col gap-1 border-t border-neutral-200 pt-3">
-          <span className="text-xs font-medium text-neutral-500">日历订阅（.ics）</span>
+        <div className="border-line flex flex-col gap-1 border-t pt-3">
+          <span className="text-ink-subtle text-xs font-medium">日历订阅（.ics）</span>
           <div className="flex items-center gap-2">
-            <code className="rounded bg-neutral-100 px-1 py-0.5 text-sm break-all text-neutral-800">
+            <code className="bg-page text-ink rounded-sm px-1 py-0.5 text-sm break-all">
               {calendarUrl}
             </code>
             <button
               type="button"
               disabled={pending}
               onClick={() => copy(calendarUrl)}
-              className="shrink-0 rounded border border-neutral-300 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+              className="border-line-strong text-ink hover:bg-brand-50 shrink-0 rounded-sm border px-2 py-1 text-xs disabled:opacity-50"
             >
               复制
             </button>
           </div>
-          <p className="text-xs text-neutral-400">
+          <p className="text-ink-subtle text-xs">
             在日历应用中选择「添加订阅日历 / 从 URL 订阅」并粘贴此链接，课表会自动同步更新。
           </p>
         </div>
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={createOrCopy}
-          className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-800 disabled:opacity-50"
-        >
+        <Button disabled={pending} onClick={createOrCopy}>
           {shareUrl ? '复制分享链接' : '生成分享链接'}
-        </button>
+        </Button>
       </div>
 
       {shareUrl && (
-        <div className="flex gap-2 border-t border-neutral-200 pt-3">
-          <button
-            type="button"
-            disabled={pending}
-            onClick={rotate}
-            className="rounded border border-neutral-300 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-          >
+        <div className="border-line flex gap-2 border-t pt-3">
+          <Button variant="secondary" disabled={pending} onClick={rotate}>
             重新生成
-          </button>
+          </Button>
           <button
             type="button"
             disabled={pending}
             onClick={revoke}
-            className="rounded border border-red-300 px-3 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+            className="border-critical/30 text-critical hover:bg-critical/10 rounded-sm border px-3 py-1 text-xs disabled:opacity-50"
           >
             停用
           </button>
         </div>
       )}
 
-      {msg && <p className="text-xs text-green-700">{msg}</p>}
-      {error && <p className="text-xs text-red-600">{error}</p>}
-    </div>
+      {msg && <p className="text-success text-xs">{msg}</p>}
+      {error && <p className="text-critical text-xs">{error}</p>}
+    </Panel>
   )
 }

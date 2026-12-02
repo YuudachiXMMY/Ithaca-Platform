@@ -11,6 +11,7 @@ import {
 } from '@/app/dashboard/schedule/actions'
 import InlineConfirm from '@/app/dashboard/_components/inline-confirm'
 import { useFlash } from '@/app/dashboard/_components/use-flash'
+import { Button } from '@/components/ui/button'
 import LessonNotesInline from './lesson-notes-inline'
 import type { SectionLesson, SectionStudent, LessonNoteRow } from './data'
 import { APP_TIME_ZONE } from '@/lib/timezone'
@@ -241,24 +242,21 @@ export default function SectionLessons({
         <div className="flex flex-wrap items-center gap-2">
           {canManage && (
             <>
-              <button
-                type="button"
+              <Button
                 aria-expanded={showAdd}
                 disabled={pending}
                 onClick={() => setShowAdd((v) => !v)}
-                className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
               >
                 添加课节
-              </button>
+              </Button>
               {!selectMode ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   disabled={pending || lessons.length === 0}
                   onClick={() => setSelectMode(true)}
-                  className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50 disabled:opacity-50"
                 >
                   选择删除
-                </button>
+                </Button>
               ) : (
                 <>
                   <InlineConfirm
@@ -268,41 +266,37 @@ export default function SectionLessons({
                     disabled={pending || selected.size === 0}
                     onConfirm={deleteSelected}
                   />
-                  <button
-                    type="button"
-                    onClick={exitSelectMode}
-                    className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-                  >
+                  <Button variant="secondary" onClick={exitSelectMode}>
                     取消选择
-                  </button>
+                  </Button>
                 </>
               )}
             </>
           )}
           {flash && (
-            <span aria-live="polite" className="text-xs text-green-700">
+            <span aria-live="polite" className="text-success text-xs">
               {flash}
             </span>
           )}
           {deleteError && (
-            <span aria-live="polite" className="text-xs text-red-600">
+            <span aria-live="polite" className="text-critical text-xs">
               {deleteError}
             </span>
           )}
         </div>
-        <a href="/dashboard/schedule" className="text-xs text-neutral-500 hover:text-neutral-900">
+        <a href="/dashboard/schedule" className="text-ink-subtle hover:text-ink text-xs">
           在日历中查看 →
         </a>
       </div>
 
       {canManage && showAdd && (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm">
+        <div className="border-line bg-page flex flex-col gap-3 rounded-lg border p-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1">
-              <span className="text-xs text-neutral-500">重复</span>
+              <span className="text-ink-subtle text-xs">重复</span>
               <select
                 aria-label="重复方式"
-                className="rounded border border-neutral-300 px-2 py-1 text-sm"
+                className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-sm"
                 value={freq}
                 onChange={(e) => setFreq(e.target.value as typeof freq)}
               >
@@ -314,41 +308,41 @@ export default function SectionLessons({
               </select>
             </label>
             <label className="flex items-center gap-1">
-              <span className="text-xs text-neutral-500">开始时间</span>
+              <span className="text-ink-subtle text-xs">开始时间</span>
               <input
                 type="time"
                 aria-label="开始时间"
-                className="rounded border border-neutral-300 px-2 py-1 text-sm"
+                className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-sm"
                 value={addTime}
                 onChange={(e) => setAddTime(e.target.value)}
               />
             </label>
             <label className="flex items-center gap-1">
-              <span className="text-xs text-neutral-500">时长</span>
+              <span className="text-ink-subtle text-xs">时长</span>
               <input
                 type="number"
                 aria-label="时长（分钟）"
-                className="w-20 rounded border border-neutral-300 px-2 py-1 text-sm"
+                className="border-line-strong bg-surface text-ink w-20 rounded-sm border px-2 py-1 text-sm"
                 value={addDuration}
                 onChange={(e) => setAddDuration(e.target.value)}
               />
-              <span className="text-xs text-neutral-400">分钟</span>
+              <span className="text-ink-subtle text-xs">分钟</span>
             </label>
           </div>
 
           {needsDays && (
             <fieldset className="flex flex-wrap items-center gap-2">
               <legend className="sr-only">选择星期几</legend>
-              <span className="text-xs text-neutral-500">星期</span>
+              <span className="text-ink-subtle text-xs">星期</span>
               {WEEKDAYS.map((d) => {
                 const on = byDays.has(d)
                 return (
                   <label
                     key={d}
-                    className={`cursor-pointer rounded border px-2 py-1 text-xs ${
+                    className={`cursor-pointer rounded-sm border px-2 py-1 text-xs ${
                       on
-                        ? 'border-neutral-900 bg-neutral-900 text-white'
-                        : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100'
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-line-strong text-ink hover:bg-brand-50'
                     }`}
                   >
                     <input
@@ -366,50 +360,44 @@ export default function SectionLessons({
 
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1">
-              <span className="text-xs text-neutral-500">从</span>
+              <span className="text-ink-subtle text-xs">从</span>
               <input
                 type="date"
                 aria-label="开始日期"
-                className="rounded border border-neutral-300 px-2 py-1 text-sm"
+                className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-sm"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
               />
             </label>
             <label className="flex items-center gap-1">
-              <span className="text-xs text-neutral-500">至</span>
+              <span className="text-ink-subtle text-xs">至</span>
               <input
                 type="date"
                 aria-label="结束日期"
-                className="rounded border border-neutral-300 px-2 py-1 text-sm"
+                className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-sm"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
               />
             </label>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={addSessions}
-              className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-            >
+            <Button disabled={pending} onClick={addSessions}>
               确认添加
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => {
                 setShowAdd(false)
                 setAddError(null)
               }}
-              className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
             >
               取消
-            </button>
+            </Button>
           </div>
-          {addError && <p className="text-xs text-red-600">{addError}</p>}
+          {addError && <p className="text-critical text-xs">{addError}</p>}
         </div>
       )}
 
       {lessons.length === 0 && (
-        <p className="rounded-lg border border-neutral-200 px-4 py-8 text-center text-sm text-neutral-500">
+        <p className="border-line text-ink-subtle rounded-lg border px-4 py-8 text-center text-sm">
           本班级暂无课节。点击「添加课节」按重复规则批量添加。
         </p>
       )}
@@ -417,10 +405,10 @@ export default function SectionLessons({
       <ul className="flex flex-col gap-4">
         {groups.map((g) => (
           <li key={g.day} className="flex flex-col gap-1">
-            <div className="text-xs font-medium tracking-wide text-neutral-500 tabular-nums">
+            <div className="text-ink-subtle text-xs font-medium tracking-wide tabular-nums">
               {g.day}
             </div>
-            <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+            <ul className="divide-line border-line divide-y rounded-lg border">
               {g.items.map((l) => {
                 const past = l.isPast
                 const conflict = conflicts[l.id]
@@ -442,13 +430,13 @@ export default function SectionLessons({
                       <button
                         type="button"
                         onClick={() => setOpenId(l.id)}
-                        className="flex flex-1 items-center gap-2 overflow-hidden text-left hover:text-neutral-900"
+                        className="hover:text-ink flex flex-1 items-center gap-2 overflow-hidden text-left"
                       >
-                        <span className={past ? 'shrink-0 text-neutral-400' : 'shrink-0'}>
+                        <span className={past ? 'text-ink-subtle shrink-0' : 'shrink-0'}>
                           {fmtTime(l.start)}–{fmtTime(l.end)}
                         </span>
                         <span className="truncate">{l.title}</span>
-                        <span className="shrink-0 text-xs text-neutral-400">
+                        <span className="text-ink-subtle shrink-0 text-xs">
                           {l.location ?? (l.meetingUrl ? '线上' : '—')}
                         </span>
                       </button>
@@ -457,7 +445,7 @@ export default function SectionLessons({
                           type="button"
                           aria-expanded={notesOpenId === l.id}
                           onClick={() => setNotesOpenId(notesOpenId === l.id ? null : l.id)}
-                          className="rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-50"
+                          className="border-line-strong hover:bg-brand-50 rounded-sm border px-2 py-1 text-xs"
                         >
                           {notesOpenId === l.id ? '笔记点评 ▲' : '笔记点评 ▼'}
                         </button>
@@ -469,7 +457,7 @@ export default function SectionLessons({
                             aria-expanded={editId === l.id}
                             aria-controls={`reschedule-${l.id}`}
                             onClick={() => (editId === l.id ? setEditId(null) : beginEdit(l))}
-                            className="rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-50"
+                            className="border-line-strong hover:bg-brand-50 rounded-sm border px-2 py-1 text-xs"
                           >
                             改期
                           </button>
@@ -480,42 +468,42 @@ export default function SectionLessons({
                     {editId === l.id && (
                       <div
                         id={`reschedule-${l.id}`}
-                        className="flex flex-wrap items-center gap-2 rounded border border-neutral-200 bg-neutral-50 p-2"
+                        className="border-line bg-page flex flex-wrap items-center gap-2 rounded-sm border p-2"
                       >
                         <input
                           type="datetime-local"
                           value={start}
                           onChange={(e) => setStart(e.target.value)}
-                          className="rounded border border-neutral-300 px-2 py-1 text-xs"
+                          className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-xs"
                         />
-                        <span className="text-xs text-neutral-400">至</span>
+                        <span className="text-ink-subtle text-xs">至</span>
                         <input
                           type="datetime-local"
                           value={end}
                           onChange={(e) => setEnd(e.target.value)}
-                          className="rounded border border-neutral-300 px-2 py-1 text-xs"
+                          className="border-line-strong bg-surface text-ink rounded-sm border px-2 py-1 text-xs"
                         />
                         <button
                           type="button"
                           disabled={pending}
                           onClick={() => submitReschedule(l.id)}
-                          className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
+                          className="bg-brand hover:bg-brand-600 rounded-sm px-3 py-1 text-xs text-white disabled:opacity-50"
                         >
                           确认改期
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditId(null)}
-                          className="rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-50"
+                          className="border-line-strong hover:bg-brand-50 rounded-sm border px-2 py-1 text-xs"
                         >
                           取消
                         </button>
                       </div>
                     )}
 
-                    {errors[l.id] && <p className="text-xs text-red-600">{errors[l.id]}</p>}
+                    {errors[l.id] && <p className="text-critical text-xs">{errors[l.id]}</p>}
                     {conflict && (
-                      <div className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+                      <div className="border-warning/30 bg-warning/10 text-warning rounded-sm border p-2 text-xs">
                         <p>该时段与已有课节冲突，未改期：</p>
                         {conflict.conflicts.length > 0 && (
                           <p className="mt-1">
