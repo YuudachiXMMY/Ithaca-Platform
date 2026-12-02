@@ -3,7 +3,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { formatDateTime } from '@/lib/format-datetime'
 import { contactLocaleLabel, contactTopicLabel, contactStatusLabel } from '@/lib/site/labels'
-import { Anchor } from '@/components/ui/anchor'
 import { Badge } from '@/components/ui/badge'
 
 // 询盘收件箱的表格:一行一条摘要，点击行展开显示全部字段。
@@ -51,9 +50,9 @@ function ContactDetail({ c }: { c: ContactView }) {
       <Field label="咨询主题">{contactTopicLabel(c.topic)}</Field>
       <Field label="电话">
         {c.phone ? (
-          <Anchor href={`tel:${c.phone}`} className="hover:underline">
+          <a href={`tel:${c.phone}`} className="text-ink no-underline hover:underline">
             {c.phone}
-          </Anchor>
+          </a>
         ) : (
           '—'
         )}
@@ -162,13 +161,13 @@ export default function ContactsTable({ contacts }: { contacts: ContactView[] })
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap">
                     {/* mailto 不能同时触发展开 —— 点邮箱是"写信"，不是"看详情"。 */}
-                    <Anchor
+                    <a
                       href={`mailto:${c.email}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="hover:underline"
+                      className="text-ink no-underline hover:underline"
                     >
                       {c.email}
-                    </Anchor>
+                    </a>
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap">{c.phone ?? '—'}</td>
                   {/* 留言在列表里只留一行预览;全文在展开区(whitespace-pre-wrap 保留换行)。 */}

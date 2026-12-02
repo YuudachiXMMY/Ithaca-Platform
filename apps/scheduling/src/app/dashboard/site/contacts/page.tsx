@@ -26,9 +26,7 @@ export default async function SiteContactsPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-ink text-sm font-medium tabular-nums">
-          询盘（{pagination.total}）
-        </h3>
+        <h3 className="text-ink text-sm font-medium tabular-nums">询盘（{pagination.total}）</h3>
         {/* 列映射在 action 里(服务端)——普通函数不能跨 Server→Client 边界。 */}
         <ExportButton fetchRows={exportContacts} />
       </div>

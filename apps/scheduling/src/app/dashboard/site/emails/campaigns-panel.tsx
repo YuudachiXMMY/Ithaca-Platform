@@ -165,9 +165,7 @@ export default function CampaignsPanel({
       )}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-ink text-sm font-medium tabular-nums">
-          邮件（{campaigns.length}）
-        </h3>
+        <h3 className="text-ink text-sm font-medium tabular-nums">邮件（{campaigns.length}）</h3>
         <ul className="divide-line border-line divide-y rounded-lg border">
           {campaigns.length === 0 && (
             <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无邮件</li>

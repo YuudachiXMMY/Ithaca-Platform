@@ -265,9 +265,7 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
       )}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-ink text-sm font-medium tabular-nums">
-          弹窗（{popups.length}）
-        </h3>
+        <h3 className="text-ink text-sm font-medium tabular-nums">弹窗（{popups.length}）</h3>
         <ul className="divide-line border-line divide-y rounded-lg border">
           {popups.length === 0 && (
             <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无弹窗</li>
