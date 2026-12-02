@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { getOrCreateFeed, rotateFeed, revokeFeed } from './actions'
+import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
 
 export default function FeedPanel({
   hasFeed,
@@ -70,38 +72,33 @@ export default function FeedPanel({
 
   if (!hasFeed || !httpsUrl || !webcalUrl) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 shadow-sm">
-        <p className="text-sm text-neutral-600">尚未生成订阅链接。</p>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={create}
-          className="self-start rounded bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-800 disabled:opacity-50"
-        >
+      <Panel className="flex flex-col gap-3 p-4">
+        <p className="text-ink-muted text-sm">尚未生成订阅链接。</p>
+        <Button disabled={pending} onClick={create} className="self-start">
           生成订阅链接
-        </button>
+        </Button>
         {msg && (
-          <p aria-live="polite" className="text-xs text-green-700">
+          <p aria-live="polite" className="text-success text-xs">
             {msg}
           </p>
         )}
-      </div>
+      </Panel>
     )
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 p-4 shadow-sm">
+    <Panel className="flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-neutral-500">一键订阅（webcal）</span>
+        <span className="text-ink-subtle text-xs font-medium">一键订阅（webcal）</span>
         <div className="flex items-center gap-2">
-          <a href={webcalUrl} className="text-sm break-all text-blue-600 hover:underline">
+          <a href={webcalUrl} className="text-brand text-sm break-all hover:underline">
             {webcalUrl}
           </a>
           <button
             type="button"
             disabled={pending}
             onClick={() => copy(webcalUrl)}
-            className="shrink-0 rounded border border-neutral-300 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+            className="border-line-strong text-ink hover:bg-brand-50 shrink-0 rounded-sm border px-2 py-1 text-xs disabled:opacity-50"
           >
             复制
           </button>
@@ -109,46 +106,41 @@ export default function FeedPanel({
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-neutral-500">手动粘贴（https）</span>
+        <span className="text-ink-subtle text-xs font-medium">手动粘贴（https）</span>
         <div className="flex items-center gap-2">
-          <code className="rounded bg-neutral-100 px-1 py-0.5 text-sm break-all text-neutral-800">
+          <code className="bg-page text-ink rounded-sm px-1 py-0.5 text-sm break-all">
             {httpsUrl}
           </code>
           <button
             type="button"
             disabled={pending}
             onClick={() => copy(httpsUrl)}
-            className="shrink-0 rounded border border-neutral-300 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+            className="border-line-strong text-ink hover:bg-brand-50 shrink-0 rounded-sm border px-2 py-1 text-xs disabled:opacity-50"
           >
             复制
           </button>
         </div>
       </div>
 
-      <div className="flex gap-2 border-t border-neutral-200 pt-3">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={rotate}
-          className="rounded border border-neutral-300 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-        >
+      <div className="border-line flex gap-2 border-t pt-3">
+        <Button variant="secondary" disabled={pending} onClick={rotate}>
           重新生成链接
-        </button>
+        </Button>
         <button
           type="button"
           disabled={pending}
           onClick={revoke}
-          className="rounded border border-red-300 px-3 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+          className="border-critical/30 text-critical hover:bg-critical/10 rounded-sm border px-3 py-1 text-xs disabled:opacity-50"
         >
           停用
         </button>
       </div>
 
       {msg && (
-        <p aria-live="polite" className="text-xs text-green-700">
+        <p aria-live="polite" className="text-success text-xs">
           {msg}
         </p>
       )}
-    </div>
+    </Panel>
   )
 }
