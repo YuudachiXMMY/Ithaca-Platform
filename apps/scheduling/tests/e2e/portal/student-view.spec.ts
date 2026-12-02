@@ -10,8 +10,9 @@ test.describe('Portal 学生视图', () => {
   test('学生登录态直达「课表」并看到本人课表卡片', async ({ page, seed }) => {
     await page.goto('/portal')
     await expect(page).toHaveURL(/\/portal/)
-    // 侧边栏「课表」导航项始终渲染(与数据无关)。
-    await expect(page.getByRole('link', { name: '课表' })).toBeVisible()
+    // 侧边栏「课表」导航项始终渲染(与数据无关)。exact:true —— 阶段二新增的"下载本周课表(.ics)"
+    // 链接文案里也含「课表」，子串匹配会连带命中它。
+    await expect(page.getByRole('link', { name: '课表', exact: true })).toBeVisible()
 
     // Pre-consented → the consent gate is never rendered.
     await expect(page.getByRole('heading', { name: '数据处理告知与同意' })).toHaveCount(0)

@@ -7,7 +7,8 @@ test.describe('Portal 入口冒烟', () => {
   test('家长登录态直达门户首页并看到关联学生课表', async ({ page, seed }) => {
     await page.goto('/portal')
     await expect(page).toHaveURL(/\/portal/)
-    await expect(page.getByRole('link', { name: '课表' })).toBeVisible()
+    // exact:true —— 阶段二新增的"下载本周课表(.ics)"链接文案里也含「课表」，子串匹配会连带命中它。
+    await expect(page.getByRole('link', { name: '课表', exact: true })).toBeVisible()
     // Consent already stamped in the seed → no consent gate.
     await expect(page.getByRole('heading', { name: '数据处理告知与同意' })).toHaveCount(0)
     // 新首页把学生姓名渲染进"下一节课"卡片或本周课表面板(取决于当天是否有排课),
