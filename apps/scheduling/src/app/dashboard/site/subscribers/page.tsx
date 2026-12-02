@@ -7,6 +7,7 @@ import { exportSubscribers } from '../actions'
 import PaginationNav from '../pagination-nav'
 import ExportButton from '../export-button'
 import DeleteSubscriberButton from './delete-subscriber-button'
+import { Badge } from '@/components/ui/badge'
 
 // 订阅者。列表 + 删除 + CSV 导出 —— 与官网原版功能对等。
 //
@@ -27,16 +28,14 @@ export default async function SiteSubscribersPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
-          订阅者（{pagination.total}）
-        </h3>
+        <h3 className="text-ink text-sm font-medium tabular-nums">订阅者（{pagination.total}）</h3>
         {/* 列映射在 action 里(服务端)——普通函数不能跨 Server→Client 边界。 */}
         <ExportButton fetchRows={exportSubscribers} />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200">
+      <div className="border-line overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+          <thead className="bg-page text-ink-muted text-left text-xs">
             <tr>
               <th className="px-4 py-2 font-medium">邮箱</th>
               <th className="px-4 py-2 font-medium">姓名</th>
@@ -45,10 +44,10 @@ export default async function SiteSubscribersPage({
               <th className="px-4 py-2 font-medium">操作</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-line divide-y">
             {subscribers.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-neutral-500">
+                <td colSpan={5} className="text-ink-subtle px-4 py-8 text-center">
                   暂无订阅者
                 </td>
               </tr>
@@ -58,15 +57,9 @@ export default async function SiteSubscribersPage({
                 <td className="px-4 py-2 whitespace-nowrap">{s.email}</td>
                 <td className="px-4 py-2 whitespace-nowrap">{s.name ?? '—'}</td>
                 <td className="px-4 py-2 whitespace-nowrap">
-                  <span
-                    className={
-                      s.status === 'active'
-                        ? 'rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700'
-                        : 'rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600'
-                    }
-                  >
+                  <Badge tone={s.status === 'active' ? 'success' : 'neutral'}>
                     {subscriberStatusLabel(s.status)}
-                  </span>
+                  </Badge>
                 </td>
                 <td className="px-4 py-2 whitespace-nowrap tabular-nums">
                   {formatDateTime(s.subscribedAt)}

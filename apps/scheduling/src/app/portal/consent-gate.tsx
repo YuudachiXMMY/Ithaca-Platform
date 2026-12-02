@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { X } from 'lucide-react'
 import { acknowledgeConsent } from './consent-actions'
+import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { Heading } from '@/components/ui/heading'
 
 // First-login data-notice, presented as a small closable modal window (PIPEDA / Ontario).
 // The portal content behind it is still server-gated by requireConsent, so the notice appears in its
@@ -89,45 +93,38 @@ export default function ConsentGate() {
         aria-modal="true"
         aria-labelledby={headingId}
         aria-describedby={`${descId} ${disclosureId}`}
-        className="relative flex w-full max-w-md flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-6 shadow-xl"
+        className="border-line bg-surface relative flex w-full max-w-md flex-col gap-4 rounded-lg border p-6 shadow-xl"
       >
-        <button
+        <IconButton
           ref={closeRef}
-          type="button"
+          icon={X}
+          label="关闭（视为同意）"
           onClick={consent}
           disabled={pending}
-          aria-label="关闭（视为同意）"
-          className="absolute top-3 right-3 rounded p-1 text-xl leading-none text-neutral-400 hover:text-neutral-700 disabled:opacity-50"
-        >
-          ×
-        </button>
+          className="absolute top-3 right-3"
+        />
 
-        <h2 id={headingId} className="pr-6 text-lg font-semibold">
+        <Heading level={2} id={headingId} className="pr-6 text-lg">
           数据处理告知与同意
-        </h2>
-        <p id={descId} className="text-sm text-neutral-700">
+        </Heading>
+        <p id={descId} className="text-ink-muted text-sm">
           登录本门户后，您可查看孩子（或本人）的课表，并提交改期申请。我们会处理登录账号信息、
           课表相关信息，以及您提交的改期申请及原因。若被查看人为未成年人，请由监护人代为阅读并同意。
         </p>
-        <p className="text-sm text-neutral-700">
+        <p className="text-ink-muted text-sm">
           我们依据加拿大《个人信息保护及电子文件法》（PIPEDA）处理上述信息。详情请阅读
-          <Link href="/privacy" className="mx-1 underline">
+          <Link href="/privacy" className="text-ink mx-1 underline">
             数据处理告知
           </Link>
           。点击下方按钮即表示您已阅读并同意上述数据处理方式。
         </p>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-critical text-sm">{error}</p>}
         <div>
-          <button
-            type="button"
-            onClick={consent}
-            disabled={pending}
-            className="rounded bg-neutral-900 px-4 py-2 text-sm text-white hover:bg-neutral-800 disabled:opacity-50"
-          >
+          <Button onClick={consent} disabled={pending}>
             {pending ? '提交中…' : '我已阅读并同意'}
-          </button>
+          </Button>
         </div>
-        <p id={disclosureId} className="text-xs text-neutral-500">
+        <p id={disclosureId} className="text-ink-subtle text-xs">
           关闭此窗口即视为您已知悉并同意本告知所述的数据处理方式。
         </p>
       </section>

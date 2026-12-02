@@ -28,7 +28,7 @@ export default async function ReportsPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs text-neutral-400">
+      <p className="text-ink-subtle text-xs">
         报告汇总该学生在所选时间段内的全部课程记录（含其他班级），本班仅作为选择入口。
       </p>
       <SectionReportPanel

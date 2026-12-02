@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createPortalUser } from './user-actions'
 import { MIN_PASSWORD_LENGTH } from '@/auth/password-policy'
+import { Button } from '@/components/ui/button'
+import { Input, Select, Label } from '@/components/ui/field'
 
 // Owner/admin affordance on the 家长 tab: mint a parent/student login WITHOUT binding a student yet.
 // On success the (synthesized or entered) login email is shown so the tutor can hand it (+ the
@@ -45,13 +47,9 @@ export default function UserForm() {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className="self-start rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="secondary" className="self-start" onClick={() => setOpen(true)}>
         新建用户
-      </button>
+      </Button>
     )
   }
 
@@ -61,37 +59,30 @@ export default function UserForm() {
         e.preventDefault()
         submit()
       }}
-      className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 shadow-sm"
+      className="border-line bg-surface flex flex-col gap-2 rounded-md border p-3 shadow-sm"
     >
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs">
+        <Label className="flex flex-col gap-1">
           账号类型
-          <select
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as 'parent' | 'student')}
-          >
+          <Select value={kind} onChange={(e) => setKind(e.target.value as 'parent' | 'student')}>
             <option value="parent">家长</option>
             <option value="student">学生</option>
-          </select>
-        </label>
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+          </Select>
+        </Label>
+        <Input
           placeholder="显示名"
           aria-label="显示名"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <input
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
+        <Input
           placeholder="登录邮箱（选填，留空自动生成）"
           aria-label="登录邮箱"
           value={loginId}
           onChange={(e) => setLoginId(e.target.value)}
         />
-        <input
+        <Input
           type="password"
-          className="rounded border border-neutral-300 px-2 py-1 text-sm"
           placeholder={`密码（至少 ${MIN_PASSWORD_LENGTH} 位）`}
           aria-label="密码"
           value={password}
@@ -99,16 +90,16 @@ export default function UserForm() {
           autoComplete="new-password"
         />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-critical text-xs">{error}</p>}
       {email &&
         (created ? (
-          <p className="text-xs text-green-700">
+          <p className="text-success text-xs">
             已新建！登录邮箱：<span className="font-mono">{email}</span>（请连同密码转交家长/学生）
           </p>
         ) : (
           // MEDIUM fix: this email is an EXISTING member of this org — no account was created and the
           // password entered above was IGNORED. Do not claim "已新建" or imply a new password was set.
-          <p className="text-xs text-amber-700">
+          <p className="text-warning text-xs">
             该邮箱已是本机构账号，<span className="font-medium">未新建、密码未修改</span>
             。登录邮箱：
             <span className="font-mono">{email}</span>
@@ -116,21 +107,12 @@ export default function UserForm() {
           </p>
         ))}
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded bg-neutral-900 px-3 py-1 text-xs text-white hover:bg-neutral-800 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={pending}>
           {pending ? '新建中…' : '新建'}
-        </button>
-        <button
-          type="button"
-          disabled={pending}
-          className="rounded border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
-          onClick={() => setOpen(false)}
-        >
+        </Button>
+        <Button variant="secondary" disabled={pending} onClick={() => setOpen(false)}>
           关闭
-        </button>
+        </Button>
       </div>
     </form>
   )

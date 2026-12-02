@@ -23,10 +23,7 @@ export default function TabBar({ sectionId }: { sectionId: string }) {
   const tabs = TABS
 
   return (
-    <nav
-      aria-label="班级操作"
-      className="flex flex-wrap gap-4 border-b border-neutral-200 pb-2 text-sm"
-    >
+    <nav aria-label="班级操作" className="border-line flex flex-wrap gap-4 border-b pb-2 text-sm">
       {tabs.map((t) => {
         const isActive = t.key === active
         return (
@@ -36,8 +33,8 @@ export default function TabBar({ sectionId }: { sectionId: string }) {
             aria-current={isActive ? 'page' : undefined}
             className={
               isActive
-                ? 'font-medium text-neutral-900 underline underline-offset-8'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'text-ink font-medium underline underline-offset-8'
+                : 'text-ink-muted hover:text-ink'
             }
           >
             {t.label}

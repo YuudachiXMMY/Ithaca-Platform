@@ -1,5 +1,6 @@
 import { getSiteStatsCore } from '@/lib/site/admin-core'
 import { requireSiteAdmin } from '@/lib/site/authz'
+import { Panel } from '@/components/ui/panel'
 
 // 概览。官网原版在浏览器里并发拉四个列表接口、再在前端 filter 出数量 —— 那会把整张 campaign
 // 表和整张 popup 表传到客户端只为数两个数，还带一个加载骨架屏。这里是 Server Component +
@@ -19,10 +20,10 @@ export default async function SiteOverviewPage() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {CARDS.map((c) => (
-        <div key={c.key} className="rounded-xl border border-neutral-200 p-5">
-          <p className="text-sm text-neutral-500">{c.label}</p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">{stats[c.key]}</p>
-        </div>
+        <Panel key={c.key} className="p-5">
+          <p className="text-ink-muted text-sm">{c.label}</p>
+          <p className="text-ink mt-2 text-3xl font-semibold tabular-nums">{stats[c.key]}</p>
+        </Panel>
       ))}
     </div>
   )

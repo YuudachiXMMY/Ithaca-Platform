@@ -10,6 +10,7 @@ import AccountInfoForm from './account-info-form'
 import AccountNotes from './account-notes'
 import type { CreateStaffInput } from '@/auth/staff'
 import { formatDateTime } from '@/lib/format-datetime'
+import { Badge } from '@/components/ui/badge'
 
 // 管理员 tab of /dashboard/users — owner/admin accounts. Visible to every org manager, but WRITE controls
 // render ONLY for a super admin — a regular admin sees admins strictly read-only (the "普通 admin 对 admin
@@ -35,17 +36,17 @@ export default async function AdminsTab() {
       {isSuper ? (
         <StaffForm roleOptions={createRoles} />
       ) : (
-        <p className="text-xs text-neutral-500">
+        <p className="text-ink-subtle text-xs">
           管理员账号仅超级管理员可创建 / 修改 / 停用；此处只读。
         </p>
       )}
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
+        <h3 className="text-ink-muted text-sm font-medium tabular-nums">
           管理员（{admins.length}）
         </h3>
-        <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+        <ul className="divide-line border-line divide-y rounded-md border">
           {admins.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-neutral-500">暂无管理员账号</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无管理员账号</li>
           )}
           {admins.map((s) => {
             const isSelf = s.userId === ctx.userId
@@ -66,13 +67,11 @@ export default async function AdminsTab() {
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">
                     {s.name}{' '}
-                    <span className="text-xs font-normal text-neutral-500">
-                      {roleLabel(s.role)}
-                    </span>
-                    {s.banned && <span className="ml-1 text-xs text-red-500">已停用</span>}
+                    <span className="text-ink-subtle text-xs font-normal">{roleLabel(s.role)}</span>{' '}
+                    {s.banned && <Badge tone="critical">已停用</Badge>}
                   </span>
-                  <span className="font-mono text-xs text-neutral-500">{s.email}</span>
-                  <span className="text-xs text-neutral-400">
+                  <span className="text-ink-subtle font-mono text-xs">{s.email}</span>
+                  <span className="text-ink-subtle text-xs">
                     创建于 {formatDateTime(s.createdAt)} · 最近修改 {formatDateTime(s.updatedAt)}
                   </span>
                 </div>

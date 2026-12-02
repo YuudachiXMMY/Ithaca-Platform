@@ -20,12 +20,12 @@ export default function PaginationNav({
   const from = (page - 1) * limit + 1
   const to = Math.min(page * limit, total)
 
-  const cls = 'rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:bg-neutral-50'
-  const disabled = 'rounded-lg border border-neutral-100 px-3 py-1 text-sm text-neutral-300'
+  const cls = 'rounded-lg border border-line-strong px-3 py-1 text-sm hover:bg-brand-50'
+  const disabled = 'rounded-lg border border-line px-3 py-1 text-sm text-ink-subtle'
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-neutral-500 tabular-nums">
+      <p className="text-ink-muted text-xs tabular-nums">
         第 {from}–{to} 条，共 {total} 条
       </p>
       <div className="flex items-center gap-2">
@@ -36,7 +36,7 @@ export default function PaginationNav({
         ) : (
           <span className={disabled}>上一页</span>
         )}
-        <span className="text-xs text-neutral-500 tabular-nums">
+        <span className="text-ink-muted text-xs tabular-nums">
           {page} / {totalPages}
         </span>
         {next ? (

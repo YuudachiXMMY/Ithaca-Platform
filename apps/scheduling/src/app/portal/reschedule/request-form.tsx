@@ -1,10 +1,13 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition, type ComponentProps } from 'react'
 import { useRouter } from 'next/navigation'
 import { DateTime } from 'luxon'
 import { createRescheduleRequest, cancelRescheduleRequest } from './actions'
 import { APP_TIME_ZONE } from '@/lib/timezone'
+import { Button } from '@/components/ui/button'
+import { Input, Select, Textarea } from '@/components/ui/field'
+import { Badge } from '@/components/ui/badge'
 
 const ZONE = APP_TIME_ZONE
 
@@ -32,6 +35,12 @@ const STATUS_LABEL: Record<string, string> = {
   approved: '已通过',
   rejected: '已拒绝',
   canceled: '已取消',
+}
+const STATUS_TONE: Record<string, ComponentProps<typeof Badge>['tone']> = {
+  pending: 'neutral',
+  approved: 'success',
+  rejected: 'critical',
+  canceled: 'neutral',
 }
 
 // ISO UTC instant → America/Toronto wall-clock string for a <input type="datetime-local">.
@@ -116,18 +125,17 @@ export default function RequestForm({
           e.preventDefault()
           submit()
         }}
-        className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 shadow-sm"
+        className="border-line bg-surface flex flex-col gap-3 rounded-lg border p-4 shadow-sm"
       >
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">申请改期</h3>
+        <h3 className="text-ink-muted text-sm font-medium tabular-nums">申请改期</h3>
         {options.length === 0 ? (
-          <p className="text-sm text-neutral-500">近期暂无可申请改期的课节。</p>
+          <p className="text-ink-subtle text-sm">近期暂无可申请改期的课节。</p>
         ) : (
           <>
             <label className="flex flex-col gap-1 text-sm">
               选择课节
-              <select
+              <Select
                 data-testid="reschedule-lesson-select"
-                className="rounded border border-neutral-300 px-2 py-1"
                 value={lessonId}
                 onChange={(e) => onPickLesson(e.target.value)}
               >
@@ -136,25 +144,23 @@ export default function RequestForm({
                     {o.studentName} · {o.title ?? '课节'} · {fmtDisplay(o.startAt)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 新的开始时间
-                <input
+                <Input
                   data-testid="reschedule-start-input"
                   type="datetime-local"
-                  className="rounded border border-neutral-300 px-2 py-1"
                   value={start}
                   onChange={(e) => setStart(e.target.value)}
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 新的结束时间
-                <input
+                <Input
                   data-testid="reschedule-end-input"
                   type="datetime-local"
-                  className="rounded border border-neutral-300 px-2 py-1"
                   value={end}
                   onChange={(e) => setEnd(e.target.value)}
                 />
@@ -162,36 +168,30 @@ export default function RequestForm({
             </div>
             <label className="flex flex-col gap-1 text-sm">
               原因（选填）
-              <textarea
+              <Textarea
                 data-testid="reschedule-reason"
-                className="rounded border border-neutral-300 px-2 py-1"
                 rows={2}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
             </label>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-critical text-sm">{error}</p>}
             <div>
-              <button
-                data-testid="reschedule-submit"
-                type="submit"
-                disabled={pending}
-                className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-800 disabled:opacity-50"
-              >
+              <Button data-testid="reschedule-submit" type="submit" disabled={pending}>
                 {pending ? '提交中…' : '提交申请'}
-              </button>
+              </Button>
             </div>
           </>
         )}
       </form>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
+        <h3 className="text-ink-muted text-sm font-medium tabular-nums">
           我的申请（{requests.length}）
         </h3>
-        <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+        <ul className="divide-line border-line divide-y rounded-lg border">
           {requests.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-neutral-500">暂无申请</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无申请</li>
           )}
           {requests.map((r) => (
             <li
@@ -204,25 +204,22 @@ export default function RequestForm({
                 <span>
                   期望：{fmtDisplay(r.requestedStartAt)} – {fmtDisplay(r.requestedEndAt)}
                 </span>
-                {r.reason && <span className="text-xs text-neutral-500">原因：{r.reason}</span>}
+                {r.reason && <span className="text-ink-subtle text-xs">原因：{r.reason}</span>}
                 {r.status === 'rejected' && r.reviewNote && (
-                  <span className="text-xs text-red-600">老师回复：{r.reviewNote}</span>
+                  <span className="text-critical text-xs">老师回复：{r.reviewNote}</span>
                 )}
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-xs text-neutral-600">
-                  {STATUS_LABEL[r.status] ?? r.status}
-                </span>
+                <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
                 {r.status === 'pending' && (
-                  <button
+                  <Button
+                    variant="secondary"
                     data-testid="reschedule-cancel"
-                    type="button"
                     onClick={() => cancel(r.id)}
                     disabled={pending}
-                    className="rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-50 disabled:opacity-50"
                   >
                     取消
-                  </button>
+                  </Button>
                 )}
               </div>
             </li>

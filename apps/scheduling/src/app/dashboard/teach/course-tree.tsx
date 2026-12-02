@@ -47,24 +47,24 @@ export default function CourseTree({
   return (
     <nav aria-label="课程与班级" className="flex flex-col gap-3 md:sticky md:top-4">
       {perms.canCreate && (
-        <details className="rounded-lg border border-neutral-200 shadow-sm">
-          <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50">
+        <details className="border-line rounded-lg border shadow-sm">
+          <summary className="text-ink hover:bg-brand-50 cursor-pointer px-3 py-2 text-xs font-medium">
             ＋ 新建课程
           </summary>
-          <div className="border-t border-neutral-200 p-3">
+          <div className="border-line border-t p-3">
             <CourseForm alwaysOpen />
           </div>
         </details>
       )}
 
-      {activeCourses.length === 0 && <p className="px-1 text-xs text-neutral-400">暂无课程</p>}
+      {activeCourses.length === 0 && <p className="text-ink-subtle px-1 text-xs">暂无课程</p>}
 
       <ul className="flex flex-col gap-3">
         {activeCourses.map((c) => {
           const courseSections = sectionsByCourse.get(c.id) ?? []
           return (
             <li key={c.id} className="flex flex-col gap-1">
-              <div className="px-1 text-xs font-semibold tracking-wide text-neutral-500">
+              <div className="text-ink-muted px-1 text-xs font-semibold tracking-wide">
                 {c.title}
               </div>
               <ul className="flex flex-col gap-0.5">
@@ -76,9 +76,7 @@ export default function CourseTree({
                         href={`/dashboard/teach/${s.id}?tab=lessons`}
                         aria-current={active ? 'page' : undefined}
                         className={`block rounded px-2 py-1 text-sm tabular-nums ${
-                          active
-                            ? 'bg-neutral-900 text-white'
-                            : 'text-neutral-700 hover:bg-neutral-100'
+                          active ? 'bg-brand text-white' : 'text-ink hover:bg-brand-50'
                         }`}
                       >
                         {s.name ?? '（未命名班级）'}
@@ -87,7 +85,7 @@ export default function CourseTree({
                   )
                 })}
                 {courseSections.length === 0 && (
-                  <li className="px-2 text-xs text-neutral-400">暂无班级</li>
+                  <li className="text-ink-subtle px-2 text-xs">暂无班级</li>
                 )}
               </ul>
               {perms.canCreate && (
@@ -105,15 +103,15 @@ export default function CourseTree({
       </ul>
 
       {perms.canManage && restorableSections.length > 0 && (
-        <details className="rounded-lg border border-neutral-200">
-          <summary className="cursor-pointer px-3 py-2 text-xs text-neutral-500 hover:bg-neutral-50">
+        <details className="border-line rounded-lg border">
+          <summary className="text-ink-muted hover:bg-brand-50 cursor-pointer px-3 py-2 text-xs">
             已归档班级（{restorableSections.length}）
           </summary>
-          <ul className="divide-y divide-neutral-200 border-t border-neutral-200">
+          <ul className="divide-line border-line divide-y border-t">
             {restorableSections.map((s) => (
               <li
                 key={s.id}
-                className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-neutral-500"
+                className="text-ink-muted flex items-center justify-between gap-2 px-3 py-2 text-xs"
               >
                 <span className="truncate">
                   {courseTitle.get(s.courseId) ?? '课程'} · {s.name ?? '（未命名班级）'}
@@ -126,15 +124,15 @@ export default function CourseTree({
       )}
 
       {perms.canManage && archivedCourses.length > 0 && (
-        <details className="rounded-lg border border-neutral-200">
-          <summary className="cursor-pointer px-3 py-2 text-xs text-neutral-500 hover:bg-neutral-50">
+        <details className="border-line rounded-lg border">
+          <summary className="text-ink-muted hover:bg-brand-50 cursor-pointer px-3 py-2 text-xs">
             已归档课程（{archivedCourses.length}）
           </summary>
-          <ul className="divide-y divide-neutral-200 border-t border-neutral-200">
+          <ul className="divide-line border-line divide-y border-t">
             {archivedCourses.map((c) => (
               <li
                 key={c.id}
-                className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-neutral-500"
+                className="text-ink-muted flex items-center justify-between gap-2 px-3 py-2 text-xs"
               >
                 <span className="truncate">{c.title}</span>
                 <CourseRestore courseId={c.id} />

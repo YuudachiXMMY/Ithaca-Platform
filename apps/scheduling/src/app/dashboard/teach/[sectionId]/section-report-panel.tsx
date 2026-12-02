@@ -7,6 +7,7 @@ import { acknowledgeCrossBorderAi } from '@/app/dashboard/reports/consent-action
 import { CrossBorderAckNotice } from '@/app/dashboard/reports/cross-border-ack'
 import { ReportItem } from '@/app/dashboard/reports/report-item'
 import { useFlash } from '@/app/dashboard/_components/use-flash'
+import { Button } from '@/components/ui/button'
 import type { ReportRow } from '@/app/dashboard/reports/data'
 import type { SectionStudent } from './data'
 
@@ -119,7 +120,7 @@ export default function SectionReportPanel({
   }
 
   const pill = (on: boolean) =>
-    `rounded px-2 py-1 ${on ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-50'}`
+    `rounded px-2 py-1 ${on ? 'bg-brand text-white' : 'text-ink-muted hover:bg-brand-50'}`
 
   const periodOptions: { value: 'month' | 'custom'; label: string }[] = [
     { value: 'month', label: '本月' },
@@ -144,22 +145,22 @@ export default function SectionReportPanel({
   return (
     <div className="flex flex-col gap-6">
       {canWrite && roster.length === 0 && (
-        <p className="text-sm text-neutral-500">本班级暂无在读学生，无法生成报告。</p>
+        <p className="text-ink-muted text-sm">本班级暂无在读学生，无法生成报告。</p>
       )}
 
       {canWrite && roster.length > 0 && (
         <form
           onSubmit={generate}
-          className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 shadow-sm"
+          className="border-line bg-surface flex flex-col gap-3 rounded-md border p-4 shadow-sm"
         >
-          <h3 className="text-sm font-medium text-neutral-700">生成报告草稿</h3>
+          <h3 className="text-ink text-sm font-medium">生成报告草稿</h3>
           <div className="flex flex-wrap items-center gap-3">
             {/* B35: 报告生成器的表单控件补可访问名称（select 学生 / 起止日期），否则屏幕阅读器无名可念。 */}
             <select
               value={studentId}
               onChange={(e) => setStudentId(e.target.value)}
               aria-label="学生"
-              className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+              className="border-line-strong rounded border px-2 py-1.5 text-sm"
             >
               {roster.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -171,7 +172,7 @@ export default function SectionReportPanel({
               role="radiogroup"
               aria-label="报告时间段"
               onKeyDown={onPeriodKeyDown}
-              className="flex items-center gap-1 rounded border border-neutral-300 p-0.5 text-xs"
+              className="border-line-strong flex items-center gap-1 rounded border p-0.5 text-xs"
             >
               {periodOptions.map((o, i) => (
                 <button
@@ -191,7 +192,7 @@ export default function SectionReportPanel({
               ))}
             </div>
             {period === 'month' ? (
-              <span className="text-xs text-neutral-500 tabular-nums">
+              <span className="text-ink-muted text-xs tabular-nums">
                 {defaultFrom} ~ {defaultTo}
               </span>
             ) : (
@@ -201,29 +202,25 @@ export default function SectionReportPanel({
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
                   aria-label="开始日期"
-                  className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+                  className="border-line-strong rounded border px-2 py-1.5 text-sm"
                 />
                 <input
                   type="date"
                   value={to}
                   onChange={(e) => setTo(e.target.value)}
                   aria-label="结束日期"
-                  className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+                  className="border-line-strong rounded border px-2 py-1.5 text-sm"
                 />
               </>
             )}
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-800 disabled:opacity-50"
-            >
+            <Button type="submit" disabled={pending}>
               {pending ? '生成中…' : '生成草稿'}
-            </button>
+            </Button>
           </div>
-          {err && <p className="text-xs text-red-600">{err}</p>}
+          {err && <p className="text-critical text-xs">{err}</p>}
           {needsAck && <CrossBorderAckNotice onConfirm={confirmAckAndGenerate} pending={pending} />}
           {flash && (
-            <span aria-live="polite" className="text-xs text-green-700">
+            <span aria-live="polite" className="text-success text-xs">
               {flash}
             </span>
           )}
@@ -232,7 +229,7 @@ export default function SectionReportPanel({
 
       <ul className="flex flex-col gap-3">
         {reports.length === 0 && (
-          <li className="rounded-lg border border-neutral-200 px-4 py-8 text-center text-sm text-neutral-500">
+          <li className="border-line text-ink-muted rounded-lg border px-4 py-8 text-center text-sm">
             该班级学生暂无报告
           </li>
         )}

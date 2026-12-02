@@ -296,14 +296,9 @@ export default function PopupsPanel({ popups }: { popups: PopupView[] }) {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setDraft(toDraft(p))}
-                  disabled={pending}
-                  className="border-line hover:bg-brand-50 rounded-lg border px-3 py-1 text-sm disabled:opacity-50"
-                >
+                <Button variant="secondary" onClick={() => setDraft(toDraft(p))} disabled={pending}>
                   编辑
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => remove(p)}

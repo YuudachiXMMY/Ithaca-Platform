@@ -189,14 +189,9 @@ export default function CampaignsPanel({
                 {/* 发送中不给任何按钮:删除会级联带走投递台账(那是"谁已收到"的唯一记录),
                     重复发送则由 core 的原子抢占挡住 —— 但不该让 UI 把人引到会被拒的路上。 */}
                 {c.status !== 'sending' && c.status !== 'sent' && (
-                  <button
-                    type="button"
-                    onClick={() => send(c)}
-                    disabled={pending || !mailConfigured}
-                    className="bg-brand hover:bg-brand-600 rounded-lg px-3 py-1 text-sm text-white disabled:opacity-50"
-                  >
+                  <Button onClick={() => send(c)} disabled={pending || !mailConfigured}>
                     {c.status === 'failed' ? '重试发送' : '发送'}
-                  </button>
+                  </Button>
                 )}
                 {c.status !== 'sending' && (
                   <button

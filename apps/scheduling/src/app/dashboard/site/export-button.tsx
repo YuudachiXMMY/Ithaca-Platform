@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { downloadCsv } from '@/lib/site/csv'
 import type { ExportResult } from './actions'
+import { Button } from '@/components/ui/button'
 
 // CSV 导出按钮。首屏不预载全量数据 —— 点了才去 action 取，所以列表页只渲染当前一页。
 //
@@ -45,15 +46,10 @@ export default function ExportButton({
 
   return (
     <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={run}
-        disabled={pending}
-        className="rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:bg-neutral-50 disabled:opacity-50"
-      >
+      <Button variant="secondary" onClick={run} disabled={pending}>
         {pending ? '导出中…' : label}
-      </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      </Button>
+      {error && <span className="text-critical text-xs">{error}</span>}
     </div>
   )
 }

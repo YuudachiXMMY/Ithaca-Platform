@@ -8,6 +8,7 @@ import ResetPasswordControl from './reset-password-control'
 import AccountInfoForm from './account-info-form'
 import AccountNotes from './account-notes'
 import { formatDateTime } from '@/lib/format-datetime'
+import { Badge } from '@/components/ui/badge'
 
 // 家长 tab of /dashboard/users — manage PARENT portal accounts and their student links. Student-role logins
 // live on the 学生 tab now (kind:'parent' filter), fixing the bug where a pure-student account leaked in
@@ -26,12 +27,12 @@ export default async function ParentsTab() {
     <section className="flex flex-col gap-6">
       <UserForm />
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700 tabular-nums">
+        <h3 className="text-ink-muted text-sm font-medium tabular-nums">
           门户账号（{users.length}）
         </h3>
-        <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+        <ul className="divide-line border-line divide-y rounded-md border">
           {users.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-neutral-500">暂无门户账号</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无门户账号</li>
           )}
           {users.map((u) => {
             const linkedIds = new Set(u.students.map((s) => s.id))
@@ -43,11 +44,10 @@ export default async function ParentsTab() {
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">
-                      {u.name}{' '}
-                      <span className="text-xs font-normal text-neutral-500">{u.role}</span>
+                      {u.name} <span className="text-ink-subtle text-xs font-normal">{u.role}</span>
                     </span>
-                    <span className="font-mono text-xs text-neutral-500">{u.email}</span>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-ink-subtle font-mono text-xs">{u.email}</span>
+                    <span className="text-ink-subtle text-xs">
                       创建于 {formatDateTime(u.createdAt)} · 最近修改 {formatDateTime(u.updatedAt)}
                     </span>
                   </div>
@@ -58,19 +58,18 @@ export default async function ParentsTab() {
                 </div>
                 <AccountNotes target={{ kind: 'user', id: u.userId }} note={u.notes} />
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-ink-subtle text-xs">
                     关联学生
-                    {u.students.length === 0 && <span className="text-neutral-400">：暂无</span>}
+                    {u.students.length === 0 && <span className="text-ink-subtle">：暂无</span>}
                   </span>
                   {u.students.length > 0 && (
                     <ul className="flex flex-wrap gap-2">
                       {u.students.map((s) => (
-                        <li
-                          key={s.id}
-                          className="flex items-center gap-1 rounded bg-neutral-100 px-2 py-0.5 text-xs"
-                        >
-                          <span>{s.name}</span>
-                          <UnlinkButton userId={u.userId} studentId={s.id} />
+                        <li key={s.id}>
+                          <Badge>
+                            <span>{s.name}</span>
+                            <UnlinkButton userId={u.userId} studentId={s.id} />
+                          </Badge>
                         </li>
                       ))}
                     </ul>

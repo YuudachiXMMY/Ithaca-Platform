@@ -17,7 +17,7 @@ export default async function SitePopupsPage() {
   const popups = rows.map((p) => ({ ...p, live: isPopupLive(p, now) }))
   return (
     <div className="flex flex-col gap-4">
-      <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs text-neutral-600">
+      <p className="border-line bg-page text-ink-muted rounded-lg border px-4 py-3 text-xs">
         弹窗改动最多 60 秒后在官网生效（官网侧有 60 秒缓存）。
       </p>
       <PopupsPanel popups={popups} />

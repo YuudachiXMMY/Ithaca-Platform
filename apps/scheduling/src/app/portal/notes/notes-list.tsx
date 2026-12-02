@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import MarkdownView from '@/lib/markdown-view'
 import { filterNotes, sectionOptions, sessionOptions } from './filter'
 import type { PortalLessonNote } from './data'
+import { Select } from '@/components/ui/field'
+import { Panel } from '@/components/ui/panel'
 
 // 门户课节笔记列表，带两个客户端筛选：按课程班级 + 按单节课(session)。数据已在服务端做行级 scope + 仅
 // shared + 同意门复检；本组件只负责视图收敛。每个筛选项带数量徽标；选中班级后 session 选项收敛到该班级。
@@ -29,12 +31,11 @@ export default function NotesList({ notes }: { notes: PortalLessonNote[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap gap-3">
-        <select
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Select
           aria-label="按课程班级筛选"
           value={sectionId}
           onChange={(e) => onSection(e.target.value)}
-          className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
         >
           <option value="">全部课程</option>
           {sections.map((s) => (
@@ -42,12 +43,11 @@ export default function NotesList({ notes }: { notes: PortalLessonNote[] }) {
               {s.label} ({s.count})
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="按单节课筛选"
           value={lessonId}
           onChange={(e) => setLessonId(e.target.value)}
-          className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
         >
           <option value="">全部课节</option>
           {sessions.map((s) => (
@@ -55,20 +55,22 @@ export default function NotesList({ notes }: { notes: PortalLessonNote[] }) {
               {s.label} ({s.count})
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm text-neutral-500">暂无符合筛选条件的课节笔记</p>
+        <p className="text-ink-subtle text-sm">暂无符合筛选条件的课节笔记</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {filtered.map((n) => (
-            <li key={n.id} className="rounded border border-neutral-200 bg-white p-4">
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-sm font-medium text-neutral-800">{n.sectionLabel}</span>
-                <span className="text-xs text-neutral-500 tabular-nums">{n.lessonDate}</span>
-              </div>
-              <MarkdownView>{n.body}</MarkdownView>
+            <li key={n.id}>
+              <Panel className="p-4">
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-ink text-sm font-medium">{n.sectionLabel}</span>
+                  <span className="text-ink-subtle text-xs tabular-nums">{n.lessonDate}</span>
+                </div>
+                <MarkdownView>{n.body}</MarkdownView>
+              </Panel>
             </li>
           ))}
         </ul>

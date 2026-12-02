@@ -15,9 +15,9 @@ export default async function TeachIndexPage() {
   if (first) redirect(`/dashboard/teach/${first.id}?tab=lessons`)
 
   return (
-    <section className="rounded-lg border border-dashed border-neutral-300 px-4 py-12 text-center">
-      <h2 className="text-lg font-semibold">教务工作台</h2>
-      <p className="mt-2 text-sm text-neutral-500">
+    <section className="border-line-strong rounded-lg border border-dashed px-4 py-12 text-center">
+      <h2 className="text-ink text-lg font-semibold">教务工作台</h2>
+      <p className="text-ink-muted mt-2 text-sm">
         还没有班级。请在左侧先创建课程与班级，然后即可管理排课、学生、报告与导出。
       </p>
     </section>

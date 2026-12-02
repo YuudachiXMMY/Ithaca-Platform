@@ -39,14 +39,14 @@ export default async function SettingsPanel({ sectionId }: { sectionId: string }
     return (
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-neutral-700">课程设置</h3>
-          <p className="text-xs text-neutral-400">编辑课程会影响该课程下的所有班级。</p>
+          <h3 className="text-ink text-sm font-medium">课程设置</h3>
+          <p className="text-ink-subtle text-xs">编辑课程会影响该课程下的所有班级。</p>
           <CourseForm course={course} alwaysOpen />
         </div>
 
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-neutral-700">班级设置</h3>
-          <p className="text-xs text-neutral-400">
+          <h3 className="text-ink text-sm font-medium">班级设置</h3>
+          <p className="text-ink-subtle text-xs">
             创建于 {formatDateTime(section.createdAt)} · 最近修改{' '}
             {formatDateTime(section.updatedAt)}
           </p>
@@ -59,8 +59,8 @@ export default async function SettingsPanel({ sectionId }: { sectionId: string }
         </div>
 
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-neutral-700">教师 / 助教</h3>
-          <p className="text-xs text-neutral-400">
+          <h3 className="text-ink text-sm font-medium">教师 / 助教</h3>
+          <p className="text-ink-subtle text-xs">
             被添加的教师/助教才能访问本班级；「主讲」用于新课节的默认授课教师。
           </p>
           <SectionTeachersPanel
@@ -79,38 +79,38 @@ export default async function SettingsPanel({ sectionId }: { sectionId: string }
   // Read-only view for a section-scoped teacher/assistant: they may VIEW settings but not edit them.
   return (
     <div className="flex flex-col gap-6 text-sm">
-      <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-xs text-neutral-500">
+      <p className="border-line bg-page text-ink-muted rounded-lg border px-4 py-2 text-xs">
         你可以查看课程与班级设置，但没有编辑权限。如需修改，请联系管理员。
       </p>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700">课程设置</h3>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-neutral-600">
-          <dt className="text-neutral-400">课程名称</dt>
+        <h3 className="text-ink text-sm font-medium">课程设置</h3>
+        <dl className="text-ink-muted grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt className="text-ink-subtle">课程名称</dt>
           <dd>{course.title}</dd>
-          <dt className="text-neutral-400">科目 / 级别</dt>
+          <dt className="text-ink-subtle">科目 / 级别</dt>
           <dd>
             {course.subject ?? '—'} · {course.level ?? '—'}
           </dd>
-          <dt className="text-neutral-400">默认时长</dt>
+          <dt className="text-ink-subtle">默认时长</dt>
           <dd className="tabular-nums">{course.defaultDurationMinutes} 分钟</dd>
         </dl>
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700">班级设置</h3>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-neutral-600">
-          <dt className="text-neutral-400">班级名称</dt>
+        <h3 className="text-ink text-sm font-medium">班级设置</h3>
+        <dl className="text-ink-muted grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt className="text-ink-subtle">班级名称</dt>
           <dd>{section.name ?? '（未命名班级）'}</dd>
-          <dt className="text-neutral-400">容量</dt>
+          <dt className="text-ink-subtle">容量</dt>
           <dd className="tabular-nums">{section.capacity} 人</dd>
-          <dt className="text-neutral-400">学期</dt>
+          <dt className="text-ink-subtle">学期</dt>
           <dd className="tabular-nums">
             {fmtDay(section.termStartDate)} 至 {fmtDay(section.termEndDate)}
           </dd>
-          <dt className="text-neutral-400">上课地点</dt>
+          <dt className="text-ink-subtle">上课地点</dt>
           <dd>{section.defaultLocation ?? '—'}</dd>
-          <dt className="text-neutral-400">上课时段</dt>
+          <dt className="text-ink-subtle">上课时段</dt>
           <dd className="tabular-nums">
             {meetings.length === 0
               ? '—'
@@ -125,7 +125,7 @@ export default async function SettingsPanel({ sectionId }: { sectionId: string }
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-neutral-700">教师 / 助教</h3>
+        <h3 className="text-ink text-sm font-medium">教师 / 助教</h3>
         <SectionTeachersPanel
           sectionId={sectionId}
           teachers={teachers}
