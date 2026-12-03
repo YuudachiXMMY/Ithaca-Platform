@@ -12,13 +12,12 @@ const sectionName = `E2E临时班级-${stamp}`
 const CAPACITY = 5
 
 // --- spec-local locator helpers (no shared Page Object per AUTHORING.md) ---------------------------
-// An active course renders as a bordered `p-4` card containing its <h3> title. The always-open top
-// create form and the inline edit form share the same classes but carry NO course-title text, so
-// filtering by the unique title pins exactly the card we created.
+// An active course renders as a `Panel` (`<section className="... p-4">`, see
+// src/components/ui/panel.tsx) containing its <h3> title. The always-open top create form and the
+// inline edit form render the same Panel/`p-4` combo but carry NO course-title text, so filtering by
+// the unique title pins exactly the card we created.
 function courseCard(page: Page) {
-  return page
-    .locator('div.rounded-lg.border.border-neutral-200.p-4')
-    .filter({ hasText: courseTitle })
+  return page.locator('section.p-4').filter({ hasText: courseTitle })
 }
 
 function todayISODate(): string {
