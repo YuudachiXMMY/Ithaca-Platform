@@ -9,6 +9,7 @@ import ResetPasswordControl from './reset-password-control'
 import AccountInfoForm from './account-info-form'
 import AccountNotes from './account-notes'
 import { exportTeachers } from './staff-actions'
+import { listCourses, listSections } from '../courses/actions'
 import { formatDateTime } from '@/lib/format-datetime'
 import { Badge } from '@/components/ui/badge'
 import ExportButton from '@/components/ui/export-button'
@@ -44,10 +45,24 @@ export default async function TeachersTab({ filters }: { filters: PeopleFilters 
   const { rows: teachers, pagination } = paginateRows(scoped, filters.pageQuery)
   const query = peopleQuery('teachers', filters)
 
+  // M2: PersonForm 的 teacher/assistant 分支加「分配班级」—— 复用 courses 模块已有的
+  // listCourses/listSections + addSectionTeacher(src/app/dashboard/courses/
+  // section-teacher-actions.ts)，不重新实现班级归属逻辑。只给未归档班级。
+  const [courses, sections] = await Promise.all([listCourses(), listSections()])
+  const courseTitleById = new Map(courses.map((c) => [c.id, c.title]))
+  const sectionOptions = sections.map((s) => ({
+    value: s.id,
+    label: `${courseTitleById.get(s.courseId) ?? ''} · ${s.name ?? '未命名班级'}`,
+  }))
+
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <PersonForm defaultRole="teacher" roleOptions={['teacher', 'assistant']} />
+        <PersonForm
+          defaultRole="teacher"
+          roleOptions={['teacher', 'assistant']}
+          sectionOptions={sectionOptions}
+        />
         <ExportButton fetchRows={exportTeachers} label="导出 CSV" />
       </div>
       <PeopleFilterBar tab="teachers" q={filters.q} status={filters.status} />

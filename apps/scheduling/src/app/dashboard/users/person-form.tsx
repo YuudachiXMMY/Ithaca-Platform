@@ -5,9 +5,12 @@ import { useRouter } from 'next/navigation'
 import { createStudent } from '../students/actions'
 import { createPortalUser } from './user-actions'
 import { createStaffUser } from './staff-actions'
+import { addSectionTeacher } from '../courses/section-teacher-actions'
 import { MIN_PASSWORD_LENGTH } from '@/auth/password-policy'
 import { Button } from '@/components/ui/button'
 import { Input, Select, Label } from '@/components/ui/field'
+
+export type SectionOption = { value: string; label: string }
 
 export type PersonRole = 'student' | 'parent' | 'teacher' | 'assistant'
 
@@ -30,12 +33,16 @@ const ROLE_LABEL: Record<PersonRole, string> = {
 export default function PersonForm({
   defaultRole,
   roleOptions,
+  sectionOptions = [],
 }: {
   defaultRole: PersonRole
   // 每个 tab 只提供跟自己相关的角色(学生 tab 只给 student,家长 tab 只给 parent,教师 tab 给
   // teacher+assistant)——不像 Figma 那样所有角色挤在一个全局按钮里，避免在"学生" tab 底下冒出
   // "添加家长"这种跟当前上下文不符的选项。单元素数组时下面会隐藏角色选择器，直接固定该角色。
   roleOptions: PersonRole[]
+  // M2: teacher/assistant 分支的「分配班级」勾选项，由教师 tab 传入(课程模块现有的
+  // listCourses/listSections)。其它角色不传，勾选区就不渲染。
+  sectionOptions?: SectionOption[]
 }) {
   const [open, setOpen] = useState(false)
   const [role, setRole] = useState<PersonRole>(defaultRole)
@@ -45,6 +52,7 @@ export default function PersonForm({
   const [parentWechat, setParentWechat] = useState('')
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
+  const [sectionIds, setSectionIds] = useState<string[]>([])
   const [doneEmail, setDoneEmail] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -56,9 +64,14 @@ export default function PersonForm({
     setParentWechat('')
     setLoginId('')
     setPassword('')
+    setSectionIds([])
     setStep('details')
     setDoneEmail(null)
     setOpen(false)
+  }
+
+  function toggleSection(id: string) {
+    setSectionIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
   }
 
   function next(e: FormEvent) {
@@ -120,6 +133,14 @@ export default function PersonForm({
         setError(res.error)
         setStep('details')
         return
+      }
+      // 分配班级是新建之后的附加步骤，按最佳努力处理：某个班级分配失败不回滚账号本身的创建——
+      // 账号已经建好，教师/助教可以之后在班级设置里手动补上，不应该因为这一步失败就让整个
+      // "添加人员"看起来没成功。
+      if (sectionIds.length > 0) {
+        await Promise.all(
+          sectionIds.map((sectionId) => addSectionTeacher({ sectionId, userId: res.userId })),
+        )
       }
       router.refresh()
       setDoneEmail(loginId.trim())
@@ -196,6 +217,23 @@ export default function PersonForm({
               </>
             )}
           </div>
+          {(role === 'teacher' || role === 'assistant') && sectionOptions.length > 0 && (
+            <div>
+              <p className="text-ink-muted mb-1.5 text-xs">分配班级（选填）</p>
+              <div className="divide-line border-line flex max-h-40 flex-col divide-y overflow-y-auto rounded-md border">
+                {sectionOptions.map((opt) => (
+                  <label key={opt.value} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={sectionIds.includes(opt.value)}
+                      onChange={() => toggleSection(opt.value)}
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
           {error && (
             <p role="alert" className="text-critical text-xs">
               {error}
@@ -222,6 +260,17 @@ export default function PersonForm({
                     ['家长微信', parentWechat || '未填写'],
                   ]
                 : [['登录邮箱', loginId.trim() || '（留空自动生成）']]),
+              ...((role === 'teacher' || role === 'assistant') && sectionIds.length > 0
+                ? [
+                    [
+                      '分配班级',
+                      sectionOptions
+                        .filter((o) => sectionIds.includes(o.value))
+                        .map((o) => o.label)
+                        .join('、'),
+                    ],
+                  ]
+                : []),
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-4 px-3 py-2">
                 <span className="text-ink-muted">{k}</span>
