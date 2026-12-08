@@ -6,8 +6,10 @@ import { isAdminRole, roleLabel } from '@/auth/roles'
 import { listStaff } from '../data'
 import { listAdminCapabilities } from '@/auth/admin-capabilities'
 import StaffForm from '../staff-form'
-import { StaffActiveToggle } from '../staff-controls'
+import { StaffRoleControl, StaffActiveToggle } from '../staff-controls'
 import ResetPasswordControl from '../reset-password-control'
+import AccountInfoForm from '../account-info-form'
+import AccountNotes from '../account-notes'
 import { AccessCapabilityEditor } from '../access-capability-editor'
 import { formatDateTime } from '@/lib/format-datetime'
 import { Heading } from '@/components/ui/heading'
@@ -39,6 +41,12 @@ export default async function AccessPage() {
       admins.map(async (s) => [s.userId, await listAdminCapabilities(ctx, s.userId)] as const),
     ),
   )
+  // M3.4: 管理员的角色改派(StaffRoleControl)只提供 admin/teacher/assistant——owner 是初始化
+  // 专用角色，这个面板的访问者本身就是超管，所以不用像 teachers-tab 那样按 isSuper 分支。
+  const assignable = ['admin', 'teacher', 'assistant'].map((r) => ({
+    value: r,
+    label: roleLabel(r),
+  }))
 
   return (
     <section className="flex flex-col gap-6">
@@ -60,29 +68,43 @@ export default async function AccessPage() {
           {admins.length === 0 && (
             <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无常规管理员账号</li>
           )}
-          {admins.map((s) => (
-            <li key={s.userId} className="flex flex-col gap-3 px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">
-                    {s.name} {s.banned && <Badge tone="critical">已停用</Badge>}
-                  </span>
-                  <span className="text-ink-subtle font-mono text-xs">{s.email}</span>
-                  <span className="text-ink-subtle text-xs">
-                    创建于 {formatDateTime(s.createdAt)} · 最近修改 {formatDateTime(s.updatedAt)}
-                  </span>
+          {admins.map((s) => {
+            const isSelf = s.userId === ctx.userId
+            return (
+              <li key={s.userId} className="flex flex-col gap-3 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">
+                      {s.name} {s.banned && <Badge tone="critical">已停用</Badge>}
+                    </span>
+                    <span className="text-ink-subtle font-mono text-xs">{s.email}</span>
+                    <span className="text-ink-subtle text-xs">
+                      创建于 {formatDateTime(s.createdAt)} · 最近修改 {formatDateTime(s.updatedAt)}
+                    </span>
+                  </div>
+                  {!isSelf && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AccountInfoForm userId={s.userId} name={s.name} email={s.email} />
+                      <StaffRoleControl
+                        userId={s.userId}
+                        currentRole={s.role}
+                        options={assignable}
+                      />
+                      <StaffActiveToggle userId={s.userId} banned={s.banned} />
+                      <ResetPasswordControl targetUserId={s.userId} />
+                    </div>
+                  )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <StaffActiveToggle userId={s.userId} banned={s.banned} />
-                  <ResetPasswordControl targetUserId={s.userId} />
-                </div>
-              </div>
-              <AccessCapabilityEditor
-                userId={s.userId}
-                initialCapabilities={capabilitiesByUser.get(s.userId) ?? []}
-              />
-            </li>
-          ))}
+                {!isSelf && <AccountNotes target={{ kind: 'user', id: s.userId }} note={s.notes} />}
+                {!isSelf && (
+                  <AccessCapabilityEditor
+                    userId={s.userId}
+                    initialCapabilities={capabilitiesByUser.get(s.userId) ?? []}
+                  />
+                )}
+              </li>
+            )
+          })}
         </ul>
       </div>
     </section>
