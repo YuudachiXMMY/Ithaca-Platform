@@ -213,4 +213,40 @@ describe('staff-management cores — create / role / deactivate (DB integration)
       '不属于本机构',
     )
   })
+
+  // M0.3: /dashboard/users 的家长 tab 复用这两个 core 给门户账号(parent/student)做启用/停用,
+  // 而不是另造一套 —— 因为它们对非管理员角色本来就只走 assertCanManageRole 的 member:create 分支
+  // (isAdminRole('parent') 为 false),没有 owner/last-owner 那层特殊逻辑。这条测试锁住"跨角色复用
+  // 是安全的"这个假设本身,而不是只信注释。
+  it('deactivateStaffCore/reactivateStaffCore 对门户角色(parent)同样生效', async () => {
+    const parentId = 'u_staff_portal_parent'
+    tracked.push(parentId)
+    await db.insert(user).values({
+      id: parentId,
+      name: '家长门户',
+      email: 'portal_parent_staff@x.com',
+      emailVerified: true,
+    })
+    await db.insert(member).values({
+      id: 'm_staff_portal_parent',
+      organizationId: org,
+      userId: parentId,
+      role: 'parent',
+      createdAt: new Date(),
+    })
+
+    await deactivateStaffCore(adminCtx(), parentId)
+    const [banned] = await db
+      .select({ banned: user.banned })
+      .from(user)
+      .where(eq(user.id, parentId))
+    expect(banned.banned).toBe(true)
+
+    await reactivateStaffCore(adminCtx(), parentId)
+    const [unbanned] = await db
+      .select({ banned: user.banned })
+      .from(user)
+      .where(eq(user.id, parentId))
+    expect(unbanned.banned).toBe(false)
+  })
 })

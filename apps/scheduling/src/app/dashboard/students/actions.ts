@@ -9,6 +9,8 @@ import { actorOwnsStudent, studentIdsForActor } from '@/auth/scope'
 import { forTenant } from '@/db/tenant'
 import { student } from '@/db/schema'
 import { accountNoteSchema } from '@/lib/note-schema'
+import { formatDateTime } from '@/lib/format-datetime'
+import type { ExportResult } from '@/components/ui/export-button'
 
 export type Student = typeof student.$inferSelect
 
@@ -124,4 +126,27 @@ export async function restoreStudent(id: string): Promise<StudentResult> {
   const [row] = await forTenant(ctx).update(student, id, { status: 'active' })
   revalidatePath('/dashboard/users')
   return { ok: true, row }
+}
+
+// M0.4: /dashboard/users 学生 tab 的 CSV 导出。没有邮箱/角色列(学生档案不保证有登录账号)，
+// 用这个 tab 实际展示的字段:姓名/年级/微信/状态/创建时间。
+export async function exportStudents(): Promise<ExportResult> {
+  try {
+    const rows = await listStudents()
+    return {
+      ok: true,
+      filename: 'students',
+      headers: ['姓名', '年级', '微信', '状态', '创建时间'],
+      rows: rows.map((s) => [
+        s.name,
+        s.schoolGrade ?? '',
+        s.parentWechat ?? '',
+        s.status === 'archived' ? '已归档' : '在读',
+        formatDateTime(s.createdAt),
+      ]),
+    }
+  } catch (e) {
+    console.error('exportStudents failed', e)
+    return { ok: false, error: '导出失败' }
+  }
 }

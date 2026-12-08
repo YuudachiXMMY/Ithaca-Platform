@@ -8,20 +8,34 @@ import { StaffRoleControl, StaffActiveToggle } from './staff-controls'
 import ResetPasswordControl from './reset-password-control'
 import AccountInfoForm from './account-info-form'
 import AccountNotes from './account-notes'
+import { exportAdmins } from './staff-actions'
 import type { CreateStaffInput } from '@/auth/staff'
 import { formatDateTime } from '@/lib/format-datetime'
 import { Badge } from '@/components/ui/badge'
+import ExportButton from '@/components/ui/export-button'
+import PaginationNav from '@/components/ui/pagination-nav'
+import { PeopleFilterBar } from './people-filter-bar'
+import {
+  filterByQuery,
+  filterByActiveStatus,
+  paginateRows,
+  peopleQuery,
+  type PeopleFilters,
+} from './people-list'
 
 // 管理员 tab of /dashboard/users — owner/admin accounts. Visible to every org manager, but WRITE controls
 // render ONLY for a super admin — a regular admin sees admins strictly read-only (the "普通 admin 对 admin
 // 只读" requirement). The Server Action + core (assertCanManageRole) enforce the exact same rule, so a
 // hand-rolled request cannot bypass the hidden UI.
-export default async function AdminsTab() {
+//
+// M3.4(后续里程碑)会把这些写入控件搬到独立的 Access 页，此处改为纯只读目录 —— 现在先只做
+// M0 的搜索/筛选/分页/导出对齐，写入能力维持现状不动。
+export default async function AdminsTab({ filters }: { filters: PeopleFilters }) {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { member: ['create'] })
   const isSuper = isSuperAdmin(ctx)
   const staff = await listStaff(ctx)
-  const admins = staff.filter((s) => isAdminRole(s.role)) // owner / admin only
+  const allAdmins = staff.filter((s) => isAdminRole(s.role)) // owner / admin only
 
   const assignable = ['admin', 'teacher', 'assistant'].map((r) => ({
     value: r,
@@ -31,22 +45,33 @@ export default async function AdminsTab() {
     { value: 'admin', label: roleLabel('admin') },
   ]
 
+  const matched = filterByQuery(allAdmins, filters.q, (s) => `${s.name} ${s.email}`)
+  const scoped = filterByActiveStatus(matched, filters.status, (s) => s.banned)
+  const { rows: admins, pagination } = paginateRows(scoped, filters.pageQuery)
+  const query = peopleQuery('admins', filters)
+
   return (
     <section className="flex flex-col gap-6">
-      {isSuper ? (
-        <StaffForm roleOptions={createRoles} />
-      ) : (
-        <p className="text-ink-subtle text-xs">
-          管理员账号仅超级管理员可创建 / 修改 / 停用；此处只读。
-        </p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {isSuper ? (
+          <StaffForm roleOptions={createRoles} />
+        ) : (
+          <p className="text-ink-subtle text-xs">
+            管理员账号仅超级管理员可创建 / 修改 / 停用；此处只读。
+          </p>
+        )}
+        <ExportButton fetchRows={exportAdmins} label="导出 CSV" />
+      </div>
+      <PeopleFilterBar tab="admins" q={filters.q} status={filters.status} />
       <div className="flex flex-col gap-2">
         <h3 className="text-ink-muted text-sm font-medium tabular-nums">
-          管理员（{admins.length}）
+          管理员（{pagination.total}）
         </h3>
         <ul className="divide-line border-line divide-y rounded-md border">
           {admins.length === 0 && (
-            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无管理员账号</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">
+              {filters.q || filters.status !== 'active' ? '没有匹配的管理员账号' : '暂无管理员账号'}
+            </li>
           )}
           {admins.map((s) => {
             const isSelf = s.userId === ctx.userId
@@ -90,6 +115,7 @@ export default async function AdminsTab() {
             )
           })}
         </ul>
+        <PaginationNav basePath="/dashboard/users" pagination={pagination} query={query} />
       </div>
     </section>
   )

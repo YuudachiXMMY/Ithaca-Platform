@@ -2,7 +2,7 @@ import { requireAuthContext } from '@/auth/context'
 import { can, requirePermission } from '@/auth/authorize'
 import { hasRole } from '@/auth/roles'
 import { env } from '@/env'
-import { listStudents } from '../students/actions'
+import { listStudents, exportStudents } from '../students/actions'
 import { getActiveShare } from '../students/share-data'
 import StudentForm from '../students/student-form'
 import StudentRestore from '../students/student-restore'
@@ -15,16 +15,37 @@ import AccountNotes from './account-notes'
 import { formatDateTime } from '@/lib/format-datetime'
 import { Heading } from '@/components/ui/heading'
 import { Badge } from '@/components/ui/badge'
+import ExportButton from '@/components/ui/export-button'
+import PaginationNav from '@/components/ui/pagination-nav'
+import { PeopleFilterBar } from './people-filter-bar'
+import { filterByQuery, paginateRows, peopleQuery, type PeopleFilters } from './people-list'
 
 // Students tab of /dashboard/users — the former /dashboard/students page, moved here verbatim, plus a
 // per-student "关联账号" row (assign an existing portal account to this student, or unlink one). The
 // <h2>学生</h2> heading is preserved so the existing students e2e heading assertion stays green.
-export default async function StudentsTab() {
+//
+// M0: 这个 tab 的「在读/已归档」双区布局比其它三个 tab 复杂得多(导出面板、合并登录状态、
+// 关联账号选择器都是按在读学生定制的)，不值得为了跟其它 tab 长一个样子而拆掉。所以搜索/状态
+// 筛选在这里的落地方式略有不同:q 对两个区都生效，status 决定渲染哪个区(active→只看在读，
+// archived→只看已归档，all→两个都看，即现状的"archived.length>0 就一直显示"行为)；分页只套
+// 在"在读学生"这个更重的区上。
+export default async function StudentsTab({ filters }: { filters: PeopleFilters }) {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['list'] })
   const students = await listStudents()
-  const active = students.filter((s) => s.status !== 'archived')
-  const archived = students.filter((s) => s.status === 'archived')
+  const allActive = students.filter((s) => s.status !== 'archived')
+  const allArchived = students.filter((s) => s.status === 'archived')
+  const matchedActive = filterByQuery(
+    allActive,
+    filters.q,
+    (s) => `${s.name} ${s.schoolGrade ?? ''}`,
+  )
+  const matchedArchived = filterByQuery(allArchived, filters.q, (s) => s.name)
+  const { rows: active, pagination } = paginateRows(matchedActive, filters.pageQuery)
+  const archived = matchedArchived
+  const showActive = filters.status !== 'archived'
+  const showArchived = filters.status !== 'active'
+  const query = peopleQuery('students', filters)
   const shares = await Promise.all(active.map((s) => getActiveShare(ctx, s.id)))
   const shareByStudent = new Map(active.map((s, i) => [s.id, shares[i]]))
 
@@ -42,7 +63,9 @@ export default async function StudentsTab() {
   }
   // 学生门户账号「合二为一」到在读学生：不再有顶部独立账号列表，每个在读学生行内直接显示其 student-kind
   // 登录状态（已开通 → 邮箱 + 重置密码；未开通 → 开通入口）。comma-multi aware：'parent,student' 账号也算。
-  const activeIds = new Set(active.map((s) => s.id))
+  // 用 allActive(租户全量在读学生)而不是 active(当前页)：否则孤儿账号判定会把"链接的学生只是在
+  // 别的分页页"误判成孤儿。
+  const activeIds = new Set(allActive.map((s) => s.id))
   const studentAccounts = portalUsers.filter((u) => hasRole(u.role, 'student'))
   const studentLoginsByStudent = new Map<
     string,
@@ -64,107 +87,115 @@ export default async function StudentsTab() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Heading level={2}>学生</Heading>
+        <ExportButton fetchRows={exportStudents} label="导出 CSV" />
       </div>
       <StudentForm />
-      <div className="flex flex-col gap-2">
-        <h3 className="text-ink-muted text-sm font-medium tabular-nums">
-          在读学生（{active.length}）
-        </h3>
-        <ul className="divide-line border-line divide-y rounded-md border">
-          {active.length === 0 && (
-            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无学生</li>
-          )}
-          {active.map((s) => {
-            const linked = linkedByStudent.get(s.id) ?? []
-            const linkedIds = new Set(linked.map((l) => l.userId))
-            const assignable = portalUsers
-              .filter((u) => !linkedIds.has(u.userId))
-              .map((u) => ({ value: u.userId, label: `${u.name}（${u.role}）` }))
-            return (
-              <li key={s.id} className="flex flex-col gap-3 px-4 py-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">{s.name}</span>
-                    <span className="text-ink-subtle text-xs">
-                      {s.schoolGrade ?? '—'} · 微信 {s.parentWechat ?? '—'}
-                    </span>
-                    <span className="text-ink-subtle text-xs">
-                      创建于 {formatDateTime(s.createdAt)} · 最近修改 {formatDateTime(s.updatedAt)}
-                    </span>
+      <PeopleFilterBar tab="students" q={filters.q} status={filters.status} />
+      {showActive && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-ink-muted text-sm font-medium tabular-nums">
+            在读学生（{pagination.total}）
+          </h3>
+          <ul className="divide-line border-line divide-y rounded-md border">
+            {active.length === 0 && (
+              <li className="text-ink-subtle px-4 py-8 text-center text-sm">
+                {filters.q ? '没有匹配的学生' : '暂无学生'}
+              </li>
+            )}
+            {active.map((s) => {
+              const linked = linkedByStudent.get(s.id) ?? []
+              const linkedIds = new Set(linked.map((l) => l.userId))
+              const assignable = portalUsers
+                .filter((u) => !linkedIds.has(u.userId))
+                .map((u) => ({ value: u.userId, label: `${u.name}（${u.role}）` }))
+              return (
+                <li key={s.id} className="flex flex-col gap-3 px-4 py-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium">{s.name}</span>
+                      <span className="text-ink-subtle text-xs">
+                        {s.schoolGrade ?? '—'} · 微信 {s.parentWechat ?? '—'}
+                      </span>
+                      <span className="text-ink-subtle text-xs">
+                        创建于 {formatDateTime(s.createdAt)} · 最近修改{' '}
+                        {formatDateTime(s.updatedAt)}
+                      </span>
+                    </div>
+                    <StudentForm student={s} />
                   </div>
-                  <StudentForm student={s} />
-                </div>
-                <AccountNotes target={{ kind: 'student', id: s.id }} note={s.notes} />
-                <ExportPanel
-                  studentId={s.id}
-                  token={shareByStudent.get(s.id)?.token ?? null}
-                  shareOrigin={env.NEXT_PUBLIC_APP_URL}
-                />
-                {/* 学生登录（合并视图）：已开通→邮箱+重置密码；未开通→固定 student 的开通入口。 */}
-                {canManageUsers &&
-                  (() => {
-                    const logins = studentLoginsByStudent.get(s.id) ?? []
-                    if (logins.length === 0) {
+                  <AccountNotes target={{ kind: 'student', id: s.id }} note={s.notes} />
+                  <ExportPanel
+                    studentId={s.id}
+                    token={shareByStudent.get(s.id)?.token ?? null}
+                    shareOrigin={env.NEXT_PUBLIC_APP_URL}
+                  />
+                  {/* 学生登录（合并视图）：已开通→邮箱+重置密码；未开通→固定 student 的开通入口。 */}
+                  {canManageUsers &&
+                    (() => {
+                      const logins = studentLoginsByStudent.get(s.id) ?? []
+                      if (logins.length === 0) {
+                        return (
+                          <div className="text-ink-subtle flex flex-wrap items-center gap-2 text-xs">
+                            <span>学生登录：未开通</span>
+                            <PortalAccountForm
+                              studentId={s.id}
+                              studentName={s.name}
+                              fixedKind="student"
+                              buttonLabel="开通学生门户账号"
+                            />
+                          </div>
+                        )
+                      }
                       return (
-                        <div className="text-ink-subtle flex flex-wrap items-center gap-2 text-xs">
-                          <span>学生登录：未开通</span>
-                          <PortalAccountForm
-                            studentId={s.id}
-                            studentName={s.name}
-                            fixedKind="student"
-                            buttonLabel="开通学生门户账号"
-                          />
+                        <div className="text-ink-subtle flex flex-col gap-1.5 text-xs">
+                          {logins.map((l) => (
+                            <div key={l.userId} className="flex flex-wrap items-center gap-2">
+                              <span>
+                                学生登录：
+                                <span className="text-ink-muted font-mono">{l.email}</span>
+                              </span>
+                              <ResetPasswordControl targetUserId={l.userId} />
+                            </div>
+                          ))}
                         </div>
                       )
-                    }
-                    return (
-                      <div className="text-ink-subtle flex flex-col gap-1.5 text-xs">
-                        {logins.map((l) => (
-                          <div key={l.userId} className="flex flex-wrap items-center gap-2">
-                            <span>
-                              学生登录：
-                              <span className="text-ink-muted font-mono">{l.email}</span>
-                            </span>
-                            <ResetPasswordControl targetUserId={l.userId} />
-                          </div>
-                        ))}
-                      </div>
-                    )
-                  })()}
-                {canManageUsers && (
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-ink-subtle text-xs">
-                      关联账号
-                      {linked.length === 0 && <span className="text-ink-subtle">：暂无</span>}
-                    </span>
-                    {linked.length > 0 && (
-                      <ul className="flex flex-wrap gap-2">
-                        {linked.map((l) => (
-                          <li key={l.userId}>
-                            <Badge>
-                              <span>
-                                {l.name}（{l.role}）
-                              </span>
-                              <UnlinkButton userId={l.userId} studentId={s.id} />
-                            </Badge>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <LinkControl
-                      label="关联家长/学生账号…"
-                      options={assignable}
-                      fixedStudentId={s.id}
-                    />
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </div>
+                    })()}
+                  {canManageUsers && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-ink-subtle text-xs">
+                        关联账号
+                        {linked.length === 0 && <span className="text-ink-subtle">：暂无</span>}
+                      </span>
+                      {linked.length > 0 && (
+                        <ul className="flex flex-wrap gap-2">
+                          {linked.map((l) => (
+                            <li key={l.userId}>
+                              <Badge>
+                                <span>
+                                  {l.name}（{l.role}）
+                                </span>
+                                <UnlinkButton userId={l.userId} studentId={s.id} />
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <LinkControl
+                        label="关联家长/学生账号…"
+                        options={assignable}
+                        fixedStudentId={s.id}
+                      />
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <PaginationNav basePath="/dashboard/users" pagination={pagination} query={query} />
+        </div>
+      )}
       {canManageUsers && orphanStudentAccounts.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="text-ink-muted text-sm font-medium tabular-nums">
@@ -191,7 +222,7 @@ export default async function StudentsTab() {
           </ul>
         </div>
       )}
-      {archived.length > 0 && (
+      {showArchived && archived.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="text-ink-muted text-sm font-medium tabular-nums">
             已归档（{archived.length}）
@@ -208,6 +239,11 @@ export default async function StudentsTab() {
             ))}
           </ul>
         </div>
+      )}
+      {showArchived && archived.length === 0 && filters.status === 'archived' && (
+        <p className="text-ink-subtle px-1 text-sm">
+          {filters.q ? '没有匹配的已归档学生' : '暂无已归档学生'}
+        </p>
       )}
     </section>
   )

@@ -12,6 +12,10 @@ import {
 } from '@/auth/staff'
 import { resetUserPasswordCore } from '@/auth/password'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { isAdminRole, roleLabel } from '@/auth/roles'
+import { formatDateTime } from '@/lib/format-datetime'
+import type { ExportResult } from '@/components/ui/export-button'
+import { listStaff } from './data'
 
 // Throttle admin password resets per acting user. No secret is guessed here (the admin sets the new
 // password), so this is abuse/spam containment rather than anti-brute-force: a hijacked manager session
@@ -86,7 +90,10 @@ export async function resetUserPassword(
     requirePermission(ctx, { member: ['create'] })
     const gate = consumeRateLimit(`reset-pw:${ctx.userId}`, RESET_PW_LIMIT)
     if (!gate.allowed) {
-      return { ok: false, error: `操作过于频繁，请 ${Math.ceil(gate.retryAfterMs / 1000)} 秒后再试` }
+      return {
+        ok: false,
+        error: `操作过于频繁，请 ${Math.ceil(gate.retryAfterMs / 1000)} 秒后再试`,
+      }
     }
     await resetUserPasswordCore(ctx, targetUserId, newPassword)
     revalidatePath('/dashboard/users')
@@ -110,4 +117,40 @@ export async function reactivateStaff(targetUserId: string): Promise<MutResult> 
     if (e instanceof AuthError) return { ok: false, error: '无权启用该员工' }
     return { ok: false, error: e instanceof Error ? e.message : '启用失败' }
   }
+}
+
+// M0.4: 教师/管理员 tab 的 CSV 导出 —— 都从同一张 listStaff 取数，按 isAdminRole 分流，
+// 与两个 tab 各自的角色过滤口径保持一致。
+async function exportStaffRows(kind: 'teacher' | 'admin'): Promise<ExportResult> {
+  try {
+    const ctx = await requireAuthContext()
+    requirePermission(ctx, { member: ['create'] })
+    const staff = await listStaff(ctx)
+    const rows = staff.filter((s) =>
+      kind === 'admin' ? isAdminRole(s.role) : !isAdminRole(s.role),
+    )
+    return {
+      ok: true,
+      filename: kind === 'admin' ? 'admins' : 'teachers',
+      headers: ['姓名', '邮箱', '角色', '状态', '创建时间'],
+      rows: rows.map((s) => [
+        s.name,
+        s.email,
+        roleLabel(s.role),
+        s.banned ? '已停用' : '在用',
+        formatDateTime(s.createdAt),
+      ]),
+    }
+  } catch (e) {
+    console.error('exportStaffRows failed', e)
+    return { ok: false, error: '导出失败' }
+  }
+}
+
+export async function exportTeachers(): Promise<ExportResult> {
+  return exportStaffRows('teacher')
+}
+
+export async function exportAdmins(): Promise<ExportResult> {
+  return exportStaffRows('admin')
 }
