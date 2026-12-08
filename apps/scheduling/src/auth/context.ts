@@ -16,6 +16,14 @@ export interface AuthContext {
   tenantId: string
   role: string
   isPlatformAdmin: boolean
+  // M4: 非 null 表示当前会话是超管通过 auth.api.impersonateUser 代登出来的，值是原始操作者的
+  // userId(Better Auth 的 session.impersonatedBy，admin 插件自带字段)。可选是为了不破坏现有
+  // 几十处手写 AuthContext 字面量的测试 fixture —— 它们都不关心代登，默认视为 undefined/非代登。
+  impersonatedBy?: string | null
+  // 当前(被代登)身份的显示名，仅 impersonatedBy 非空时才有意义。顺带从 session.user 取，不另
+  // 起一次 DB 查询 —— dashboard/layout.tsx 的横条需要它，但那个文件不在
+  // scripts/check-tenant-db-access.ts 的 ALLOWLIST 里，不该在那边裸查 user 表。
+  impersonatedUserName?: string
 }
 
 export async function getAuthContext(): Promise<AuthContext | null> {
@@ -61,6 +69,8 @@ export async function getAuthContext(): Promise<AuthContext | null> {
     tenantId: m.tenantId,
     role: m.role,
     isPlatformAdmin: (session.user.role ?? '').split(',').includes('superadmin'),
+    impersonatedBy: session.session.impersonatedBy ?? null,
+    impersonatedUserName: session.session.impersonatedBy ? session.user.name : undefined,
   }
 }
 export async function requireAuthContext(): Promise<AuthContext> {

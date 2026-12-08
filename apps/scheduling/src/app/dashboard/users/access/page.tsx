@@ -11,6 +11,7 @@ import ResetPasswordControl from '../reset-password-control'
 import AccountInfoForm from '../account-info-form'
 import AccountNotes from '../account-notes'
 import { AccessCapabilityEditor } from '../access-capability-editor'
+import { ImpersonateControl } from '../impersonate-control'
 import { formatDateTime } from '@/lib/format-datetime'
 import { Heading } from '@/components/ui/heading'
 import { Badge } from '@/components/ui/badge'
@@ -92,6 +93,7 @@ export default async function AccessPage() {
                       />
                       <StaffActiveToggle userId={s.userId} banned={s.banned} />
                       <ResetPasswordControl targetUserId={s.userId} />
+                      {!s.banned && <ImpersonateControl userId={s.userId} />}
                     </div>
                   )}
                 </div>

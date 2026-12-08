@@ -37,7 +37,10 @@ export type CreateStaffInput = z.input<typeof createStaffSchema>
 // Resolve the target's membership in the acting tenant (cross-tenant guard) and return its role. A
 // targetUserId that is not a member of THIS org is refused — the same "no cross-tenant reach" rule as
 // linkPortalUserCore.
-async function requireStaffTarget(ctx: AuthContext, targetUserId: string): Promise<string> {
+// M4: exported so impersonate-actions.ts(/dashboard/users)可以复用同一条"目标必须是本机构
+// 成员"检查，而不是在那个文件里再裸写一次 db.select(member)(那个文件不在
+// scripts/check-tenant-db-access.ts 的 ALLOWLIST 里)。
+export async function requireStaffTarget(ctx: AuthContext, targetUserId: string): Promise<string> {
   const [m] = await db
     .select({ role: member.role })
     .from(member)
