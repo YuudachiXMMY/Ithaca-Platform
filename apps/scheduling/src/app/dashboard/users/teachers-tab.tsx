@@ -3,13 +3,12 @@ import { requirePermission } from '@/auth/authorize'
 import { isSuperAdmin } from '@/auth/staff-authz'
 import { isAdminRole, roleLabel } from '@/auth/roles'
 import { listStaff } from './data'
-import StaffForm from './staff-form'
+import PersonForm from './person-form'
 import { StaffRoleControl, StaffActiveToggle } from './staff-controls'
 import ResetPasswordControl from './reset-password-control'
 import AccountInfoForm from './account-info-form'
 import AccountNotes from './account-notes'
 import { exportTeachers } from './staff-actions'
-import type { CreateStaffInput } from '@/auth/staff'
 import { formatDateTime } from '@/lib/format-datetime'
 import { Badge } from '@/components/ui/badge'
 import ExportButton from '@/components/ui/export-button'
@@ -34,10 +33,6 @@ export default async function TeachersTab({ filters }: { filters: PeopleFilters 
   const staff = await listStaff(ctx)
   const allTeachers = staff.filter((s) => !isAdminRole(s.role)) // teacher / assistant only
 
-  const createRoles: { value: CreateStaffInput['role']; label: string }[] = [
-    { value: 'teacher', label: roleLabel('teacher') },
-    { value: 'assistant', label: roleLabel('assistant') },
-  ]
   // Roles the actor may ASSIGN via the row picker. owner is seed-only and never offered; admin only for a
   // super admin (a regular admin's setStaffRole to 'admin' is refused by assertCanManageRole anyway).
   const assignable = (isSuper ? ['admin', 'teacher', 'assistant'] : ['teacher', 'assistant']).map(
@@ -52,7 +47,7 @@ export default async function TeachersTab({ filters }: { filters: PeopleFilters 
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <StaffForm roleOptions={createRoles} />
+        <PersonForm defaultRole="teacher" roleOptions={['teacher', 'assistant']} />
         <ExportButton fetchRows={exportTeachers} label="导出 CSV" />
       </div>
       <PeopleFilterBar tab="teachers" q={filters.q} status={filters.status} />

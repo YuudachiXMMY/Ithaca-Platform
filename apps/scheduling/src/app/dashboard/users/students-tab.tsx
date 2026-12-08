@@ -8,6 +8,7 @@ import StudentForm from '../students/student-form'
 import StudentRestore from '../students/student-restore'
 import ExportPanel from '../students/export-panel'
 import PortalAccountForm from '../students/portal-account-form'
+import PersonForm from './person-form'
 import { listPortalUsers } from './data'
 import { LinkControl, UnlinkButton } from './link-control'
 import ResetPasswordControl from './reset-password-control'
@@ -91,7 +92,7 @@ export default async function StudentsTab({ filters }: { filters: PeopleFilters 
         <Heading level={2}>学生</Heading>
         <ExportButton fetchRows={exportStudents} label="导出 CSV" />
       </div>
-      <StudentForm />
+      <PersonForm defaultRole="student" roleOptions={['student']} />
       <PeopleFilterBar tab="students" q={filters.q} status={filters.status} />
       {showActive && (
         <div className="flex flex-col gap-2">

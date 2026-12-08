@@ -2,7 +2,7 @@ import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
 import { listStudents } from '../students/actions'
 import { listPortalUsers } from './data'
-import UserForm from './user-form'
+import PersonForm from './person-form'
 import { LinkControl, UnlinkButton } from './link-control'
 import ResetPasswordControl from './reset-password-control'
 import AccountInfoForm from './account-info-form'
@@ -46,7 +46,7 @@ export default async function ParentsTab({ filters }: { filters: PeopleFilters }
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <UserForm />
+        <PersonForm defaultRole="parent" roleOptions={['parent']} />
         <ExportButton fetchRows={exportParents} label="导出 CSV" />
       </div>
       <PeopleFilterBar tab="parents" q={filters.q} status={filters.status} />

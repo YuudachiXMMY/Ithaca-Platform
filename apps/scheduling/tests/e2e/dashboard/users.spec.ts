@@ -29,11 +29,12 @@ test.describe('用户管理', () => {
     const name = `E2E临时-教师-${Date.now()}`
     const email = `e2e_teacher_${Date.now()}@x.com`
     await page.goto('/dashboard/users?tab=teachers')
-    await page.getByRole('button', { name: '新建账号' }).click()
-    await page.getByPlaceholder('显示名').fill(name)
+    await page.getByRole('button', { name: '添加人员' }).click()
+    await page.getByPlaceholder('姓名').fill(name)
     await page.getByPlaceholder('登录邮箱').fill(email)
     await page.getByPlaceholder('密码（至少 12 位）').fill('E2eStaffPw12')
-    await page.getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByRole('button', { name: '确认添加' }).click()
 
     await expect(page.getByText(/已新建账号！登录邮箱：/)).toBeVisible()
     // The new teacher surfaces in the 教师 / 助教 list (router.refresh re-fetches).
@@ -43,12 +44,13 @@ test.describe('用户管理', () => {
   test('家长 Tab 新建门户账号并显示登录邮箱', async ({ page }) => {
     const name = `E2E临时-家长-${Date.now()}`
     await page.goto('/dashboard/users?tab=parents')
-    await page.getByRole('button', { name: '新建用户' }).click()
-    await page.getByPlaceholder('显示名').fill(name)
+    await page.getByRole('button', { name: '添加人员' }).click()
+    await page.getByPlaceholder('姓名').fill(name)
     await page.getByPlaceholder('密码（至少 12 位）').fill('E2ePortalPw1')
-    await page.getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByRole('button', { name: '确认添加' }).click()
 
-    await expect(page.getByText(/已新建！登录邮箱：/)).toBeVisible()
+    await expect(page.getByText(/已新建账号！登录邮箱：/)).toBeVisible()
     // The new account surfaces in the 门户账号 list (router.refresh re-fetches).
     await expect(accountRow(page, name)).toBeVisible()
   })
@@ -59,17 +61,20 @@ test.describe('用户管理', () => {
 
     // 1) Create a uniquely-named student on the students tab.
     await page.goto('/dashboard/users?tab=students')
+    await page.getByRole('button', { name: '添加人员' }).click()
     await page.getByPlaceholder('姓名').fill(studentName)
-    await page.getByRole('button', { name: '添加学生' }).click()
+    await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByRole('button', { name: '确认添加' }).click()
     await expect(page.getByText(studentName)).toBeVisible()
 
     // 2) Create the parent account on the parents tab.
     await page.goto('/dashboard/users?tab=parents')
-    await page.getByRole('button', { name: '新建用户' }).click()
-    await page.getByPlaceholder('显示名').fill(parentName)
+    await page.getByRole('button', { name: '添加人员' }).click()
+    await page.getByPlaceholder('姓名').fill(parentName)
     await page.getByPlaceholder('密码（至少 12 位）').fill('E2ePortalPw1')
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await expect(page.getByText(/已新建！登录邮箱：/)).toBeVisible()
+    await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByRole('button', { name: '确认添加' }).click()
+    await expect(page.getByText(/已新建账号！登录邮箱：/)).toBeVisible()
 
     // 3) Assign the student to this account via the row's 关联学生 picker.
     const row = accountRow(page, parentName)
