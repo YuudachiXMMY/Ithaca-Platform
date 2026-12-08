@@ -6,7 +6,8 @@ import { db } from '@/db'
 import { user as userTable, member, session } from '@/db/schema'
 import { deprovisionPortalMember } from '@/auth/provision'
 import { assertCanManageRole } from '@/auth/staff-authz'
-import { STAFF_ROLES } from '@/auth/roles'
+import { seedDefaultAdminCapabilities, clearAdminCapabilities } from '@/auth/admin-capabilities'
+import { STAFF_ROLES, isAdminRole } from '@/auth/roles'
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_MESSAGE } from '@/auth/password-policy'
 import { accountNoteSchema } from '@/lib/note-schema'
 import { BusinessError, isUniqueViolation } from '@/lib/errors'
@@ -103,6 +104,10 @@ export async function createStaffUserCore(
     await deprovisionPortalMember(userId) // roll back the just-minted user → no orphan (same teardown as portal)
     throw e
   }
+  // M3: 一个全新的 admin 账号默认拿到 Figma 的默认权限集合(人员/排课/报告)，其余两项(官网运营、
+  // 数据下载)需要超管在 Access 页显式授予。不影响 teacher/assistant —— 它们的访问权始终来自
+  // member.role，与这张表无关。
+  if (isAdminRole(data.role)) await seedDefaultAdminCapabilities(ctx, userId)
   return { userId }
 }
 
@@ -138,6 +143,13 @@ export async function setStaffRoleCore(
       .set({ role: newRole })
       .where(and(eq(member.userId, targetUserId), eq(member.organizationId, ctx.tenantId)))
   })
+  // M3: 提升为 admin → 落地默认权限集合；从 admin 降级走 → 清空残留的权限行，避免"已经不是
+  // admin 了，但权限表里还留着几条"的脏状态(日后重新提升回 admin 会再走一次默认值，不是续用
+  // 旧的授权)。
+  const wasAdmin = isAdminRole(oldRole)
+  const staysAdmin = isAdminRole(newRole)
+  if (!wasAdmin && staysAdmin) await seedDefaultAdminCapabilities(ctx, targetUserId)
+  else if (wasAdmin && !staysAdmin) await clearAdminCapabilities(ctx, targetUserId)
 }
 
 // Deactivate (ban, reversible) a staff account. Guards: not self, in-org, manageable role, not the last

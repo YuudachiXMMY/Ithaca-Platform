@@ -38,6 +38,7 @@ export const CLEANUP_TABLES = [
   'portal_link',
   'calendar_feed',
   'push_subscription',
+  'admin_capability', // M3: 同 push_subscription，裸 tenantId+userId，不被任何表 FK 依赖
   'enrollment',
   'lesson',
   'section_meeting',

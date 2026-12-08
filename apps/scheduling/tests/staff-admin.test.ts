@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { eq, inArray, like, or } from 'drizzle-orm'
 import { db } from '@/db'
-import { organization, user, member, account, session } from '@/db/schema'
+import { adminDb } from '@/db/admin'
+import { organization, user, member, account, session, adminCapability } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 import {
   createStaffUserCore,
@@ -9,6 +10,7 @@ import {
   deactivateStaffCore,
   reactivateStaffCore,
 } from '@/auth/staff'
+import { listAdminCapabilities, DEFAULT_ADMIN_CAPABILITIES } from '@/auth/admin-capabilities'
 
 // Staff-account cores (/dashboard/users teachers/admins tabs), proven against a live DB — mirrors
 // portal-admin.test.ts. Covers: tiered create (admin can mint teacher, NOT admin; super can mint admin),
@@ -56,6 +58,9 @@ const cleanup = async () => {
   const ids = [...new Set(junk.map((u) => u.id))]
   if (ids.length) {
     await db.delete(session).where(inArray(session.userId, ids))
+    // admin_capability 带 tenant_id、受 RLS 约束 —— 普通 db(app_rt)没设 GUC 的裸删会无声匹配
+    // 0 行，清理必须走 adminDb(绕过 RLS，tests/ 的合法用法，见 src/db/admin.ts 顶部说明)。
+    await adminDb.delete(adminCapability).where(inArray(adminCapability.userId, ids))
     await db.delete(member).where(inArray(member.userId, ids))
     await db.delete(account).where(inArray(account.userId, ids))
     await db.delete(user).where(inArray(user.id, ids))
@@ -118,7 +123,7 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     expect(rows).toHaveLength(0) // refused BEFORE createUser → no orphan
   })
 
-  it('a super admin CAN mint an admin', async () => {
+  it('a super admin CAN mint an admin, and the new admin gets the default capability set', async () => {
     const r = await createStaffUserCore(superCtx(), {
       name: '管理员乙',
       email: 'admin_by_super@x.com',
@@ -128,6 +133,8 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     tracked.push(r.userId)
     const mems = await db.select().from(member).where(eq(member.userId, r.userId))
     expect(mems[0].role).toBe('admin')
+    const caps = await listAdminCapabilities(superCtx(), r.userId)
+    expect(new Set(caps)).toEqual(new Set(DEFAULT_ADMIN_CAPABILITIES))
   })
 
   it('refuses a colliding email (never silently reuses a staff login)', async () => {
@@ -164,6 +171,14 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     await setStaffRoleCore(superCtx(), t.userId, 'admin')
     mems = await db.select().from(member).where(eq(member.userId, t.userId))
     expect(mems[0].role).toBe('admin')
+    // M3: 提升为 admin 落地默认权限集合。
+    let caps = await listAdminCapabilities(superCtx(), t.userId)
+    expect(new Set(caps)).toEqual(new Set(DEFAULT_ADMIN_CAPABILITIES))
+
+    // 再降级回 teacher，权限行应该被清空(不是留着等下次提升时复用)。
+    await setStaffRoleCore(superCtx(), t.userId, 'teacher')
+    caps = await listAdminCapabilities(superCtx(), t.userId)
+    expect(caps).toEqual([])
   })
 
   it('deactivateStaffCore bans the user AND revokes their live sessions', async () => {
