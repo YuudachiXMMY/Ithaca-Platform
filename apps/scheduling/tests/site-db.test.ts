@@ -26,7 +26,7 @@ const {
   updatePopupCore,
   listPopupsCore,
 } = await import('@/lib/site/admin-core')
-const { parsePagination } = await import('@/lib/site/pagination')
+const { parsePagination } = await import('@/lib/pagination')
 type AuthContext = import('@/auth/context').AuthContext
 
 // 官网数据是平台全局的(无 tenant_id),所以测试 ctx 只需要 isPlatformAdmin。tenantId/role 填占位值

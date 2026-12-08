@@ -1,9 +1,9 @@
 import { listContactsCore } from '@/lib/site/admin-core'
 import { requireSiteAdmin } from '@/lib/site/authz'
-import { parsePagination } from '@/lib/site/pagination'
+import { parsePagination } from '@/lib/pagination'
 import { exportContacts } from '../actions'
-import PaginationNav from '../pagination-nav'
-import ExportButton from '../export-button'
+import PaginationNav from '@/components/ui/pagination-nav'
+import ExportButton from '@/components/ui/export-button'
 import ContactsTable from './contacts-table'
 
 // 询盘收件箱。只读 + CSV 导出。

@@ -1,5 +1,6 @@
 // CSV 序列化 —— 纯函数，无 server-only(客户端导出按钮也要 import)。
-// 从官网仓 src/lib/utils.ts 的 sanitizeCsvCell / toCsv 逐字移植。
+// 原为官网控制台(/dashboard/site/*)从官网仓 src/lib/utils.ts 的 sanitizeCsvCell / toCsv
+// 逐字移植;现与 /dashboard/users 共用，提升到这里。
 
 /**
  * 中和电子表格公式注入(CWE-1236):首字符为 =、+、-、@、TAB(0x09)、CR(0x0D) 的单元格

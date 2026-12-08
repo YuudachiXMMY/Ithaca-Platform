@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { partitionRecipients } from '@/lib/site/recipients'
-import {
-  parsePagination,
-  buildPagination,
-  clampPage,
-  DEFAULT_PAGE_SIZE,
-} from '@/lib/site/pagination'
+import { parsePagination, buildPagination, clampPage, DEFAULT_PAGE_SIZE } from '@/lib/pagination'
 import { toLocalInput, fromLocalInput } from '@/lib/site/form-time'
 import { isPopupLive } from '@/lib/site/popup-active'
 import { createPopupSchema, siteContactSchema, siteSubscribeSchema } from '@/lib/site/schemas'

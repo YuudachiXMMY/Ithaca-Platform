@@ -21,6 +21,7 @@ import {
   type SubscriberRow,
 } from '@/lib/site/admin-core'
 import { createCampaignCore, deleteCampaignCore, sendCampaignCore } from '@/lib/site/campaigns-core'
+import type { ExportResult } from '@/components/ui/export-button'
 
 // 官网控制台的 Server Action。
 //
@@ -139,8 +140,7 @@ export async function sendCampaign(
 // 与官网版的一处有意差异:官网的导出按钮只导出**当前页**(它从前端已加载的数组里取数),
 // 点一次拿到 20 行。那是个陷阱而不是需求 —— 运营方点"导出"是要拿全量去外部处理。
 // 这里导出全表，并由 core 的 EXPORT_MAX_ROWS 兜住内存:超限时明确报错，绝不静默截断。
-export type ExportResult =
-  { ok: true; filename: string; headers: string[]; rows: string[][] } | { ok: false; error: string }
+// ExportResult 的定义在 @/components/ui/export-button(消费方 ExportButton 组件同处)。
 
 export async function exportContacts(): Promise<ExportResult> {
   try {

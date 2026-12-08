@@ -1,6 +1,7 @@
-// 官网控制台列表页的分页解析 —— 纯函数，无 DB。
-// 从官网仓 src/lib/server/pagination.ts 移植;入参由 URL 改为 Next 的 searchParams 记录，
-// 因为 Server Component 拿到的是 `{ [k]: string | string[] | undefined }` 而不是 URL 对象。
+// 链接式分页列表页的分页解析 —— 纯函数，无 DB。原为官网控制台(/dashboard/site/*)移植自
+// 官网仓 src/lib/server/pagination.ts;现与 /dashboard/users 共用，提升到这里。入参是 Next 的
+// searchParams 记录(不是 URL 对象)，因为 Server Component 拿到的就是
+// `{ [k]: string | string[] | undefined }`。
 
 export const DEFAULT_PAGE_SIZE = 20
 export const MAX_PAGE_SIZE = 100

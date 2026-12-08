@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { downloadCsv } from '@/lib/site/csv'
-import type { ExportResult } from './actions'
+import { downloadCsv } from '@/lib/csv'
 import { Button } from '@/components/ui/button'
 
 // CSV 导出按钮。首屏不预载全量数据 —— 点了才去 action 取，所以列表页只渲染当前一页。
@@ -11,7 +10,11 @@ import { Button } from '@/components/ui/button'
 // 那是行不通的:普通函数无法序列化到 Client Component,React 会抛
 // "Functions cannot be passed directly to Client Components",结果整个按钮静默不渲染
 // (tsc 和 eslint 都看不出来,只有真跑页面才暴露)。现在列映射留在服务端的 action 里,
-// 这个组件只负责"取 → 失败则内联提示 → 成功则下载"。
+// 这个组件只负责"取 → 失败则内联提示 → 成功则下载"。原属 /dashboard/site,现与
+// /dashboard/users 共用，提升为通用 UI 组件;ExportResult 的定义也跟着搬到这里。
+export type ExportResult =
+  { ok: true; filename: string; headers: string[]; rows: string[][] } | { ok: false; error: string }
+
 export default function ExportButton({
   fetchRows,
   label = '导出 CSV',
