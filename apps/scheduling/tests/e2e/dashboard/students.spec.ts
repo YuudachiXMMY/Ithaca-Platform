@@ -27,13 +27,17 @@ function activeRow(page: Page, name: string) {
     .filter({ has: page.locator('span.font-medium', { hasText: name }) })
 }
 
-// Fill the always-open top create form (the only open StudentForm on a fresh page → placeholders are
-// unique) and assert the new student surfaces in the active list.
+// M1: 创建入口换成了统一的 PersonForm(「添加人员」→ 填写 → 「下一步」→ 「确认添加」)，
+// 不再是常开的顶部 StudentForm。学生 tab 的 PersonForm 只给 student 这一个角色，所以不需要
+// 选角色这一步;用 exact 匹配「姓名」——PeopleFilterBar 的搜索框 placeholder("搜索姓名或邮箱…")
+// 包含"姓名"子串，非 exact 匹配会命中两个元素。
 async function createStudent(page: Page, opts: { name: string; wechat?: string; grade?: string }) {
-  await page.getByPlaceholder('姓名').fill(opts.name)
-  if (opts.wechat) await page.getByPlaceholder('家长微信').fill(opts.wechat)
-  if (opts.grade) await page.getByPlaceholder('年级').fill(opts.grade)
-  await page.getByRole('button', { name: '添加学生' }).click()
+  await page.getByRole('button', { name: '添加人员' }).click()
+  await page.getByPlaceholder('姓名', { exact: true }).fill(opts.name)
+  if (opts.grade) await page.getByPlaceholder('年级（选填）').fill(opts.grade)
+  if (opts.wechat) await page.getByPlaceholder('家长微信（选填）').fill(opts.wechat)
+  await page.getByRole('button', { name: '下一步' }).click()
+  await page.getByRole('button', { name: '确认添加' }).click()
   await expect(activeList(page).getByText(opts.name)).toBeVisible()
 }
 
@@ -71,13 +75,18 @@ test.describe('学生管理', () => {
     // Archive: reopen the form and click 归档 (a plain server action — no window.confirm involved).
     await row.getByRole('button', { name: '编辑' }).click()
     await row.getByRole('button', { name: '归档' }).click()
-    // It leaves the active list and shows up (with a 恢复 button) under 已归档.
+    // It leaves the active list. M0: 状态筛选默认是 active，归档后「已归档」区默认不渲染——
+    // 要切到 ?status=archived 才能看到，这是故意的行为变化(镜像 Figma 的 Active/Archived
+    // 筛选语义)，不是本该一直可见。
     await expect(activeList(page).getByText(name)).toHaveCount(0)
+    await page.goto('/dashboard/users?tab=students&status=archived')
     const archivedRow = archivedList(page).locator('li').filter({ hasText: name })
     await expect(archivedRow.getByRole('button', { name: '恢复', exact: true })).toBeVisible()
 
-    // Restore: click 恢复, it returns to the active list.
+    // Restore: click 恢复, it returns to the active list (still on the archived-filtered view,
+    // so re-navigate to the default active view to see it there).
     await archivedRow.getByRole('button', { name: '恢复', exact: true }).click()
+    await page.goto('/dashboard/users?tab=students')
     await expect(activeList(page).getByText(name)).toBeVisible()
   })
 

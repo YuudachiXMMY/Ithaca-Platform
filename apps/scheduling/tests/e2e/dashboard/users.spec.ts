@@ -19,7 +19,9 @@ test.describe('用户管理', () => {
     await page.goto('/dashboard/users')
     await expect(page.getByRole('heading', { name: '用户管理', exact: true })).toBeVisible()
     for (const tab of ['学生', '家长', '教师', '管理员']) {
-      await expect(page.getByRole('link', { name: tab, exact: true })).toBeVisible()
+      // 不用 exact:true —— M0 给每个 tab 链接加了计数徽章(镜像 Figma 的 roleCount)，链接的
+      // 可访问名现在是"学生 12"这种"文案+数字"的拼接，不再是裸的 tab 文案。
+      await expect(page.getByRole('link', { name: tab })).toBeVisible()
     }
     // Default tab is students → its section heading renders.
     await expect(page.getByRole('heading', { name: '学生', exact: true })).toBeVisible()
@@ -30,7 +32,7 @@ test.describe('用户管理', () => {
     const email = `e2e_teacher_${Date.now()}@x.com`
     await page.goto('/dashboard/users?tab=teachers')
     await page.getByRole('button', { name: '添加人员' }).click()
-    await page.getByPlaceholder('姓名').fill(name)
+    await page.getByPlaceholder('姓名', { exact: true }).fill(name)
     await page.getByPlaceholder('登录邮箱').fill(email)
     await page.getByPlaceholder('密码（至少 12 位）').fill('E2eStaffPw12')
     await page.getByRole('button', { name: '下一步' }).click()
@@ -45,7 +47,7 @@ test.describe('用户管理', () => {
     const name = `E2E临时-家长-${Date.now()}`
     await page.goto('/dashboard/users?tab=parents')
     await page.getByRole('button', { name: '添加人员' }).click()
-    await page.getByPlaceholder('姓名').fill(name)
+    await page.getByPlaceholder('姓名', { exact: true }).fill(name)
     await page.getByPlaceholder('密码（至少 12 位）').fill('E2ePortalPw1')
     await page.getByRole('button', { name: '下一步' }).click()
     await page.getByRole('button', { name: '确认添加' }).click()
@@ -62,7 +64,7 @@ test.describe('用户管理', () => {
     // 1) Create a uniquely-named student on the students tab.
     await page.goto('/dashboard/users?tab=students')
     await page.getByRole('button', { name: '添加人员' }).click()
-    await page.getByPlaceholder('姓名').fill(studentName)
+    await page.getByPlaceholder('姓名', { exact: true }).fill(studentName)
     await page.getByRole('button', { name: '下一步' }).click()
     await page.getByRole('button', { name: '确认添加' }).click()
     await expect(page.getByText(studentName)).toBeVisible()
@@ -70,7 +72,7 @@ test.describe('用户管理', () => {
     // 2) Create the parent account on the parents tab.
     await page.goto('/dashboard/users?tab=parents')
     await page.getByRole('button', { name: '添加人员' }).click()
-    await page.getByPlaceholder('姓名').fill(parentName)
+    await page.getByPlaceholder('姓名', { exact: true }).fill(parentName)
     await page.getByPlaceholder('密码（至少 12 位）').fill('E2ePortalPw1')
     await page.getByRole('button', { name: '下一步' }).click()
     await page.getByRole('button', { name: '确认添加' }).click()
