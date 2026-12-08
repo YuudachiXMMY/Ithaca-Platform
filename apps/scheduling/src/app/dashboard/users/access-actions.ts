@@ -5,9 +5,11 @@ import { requireAuthContext } from '@/auth/context'
 import { isSuperAdmin } from '@/auth/staff-authz'
 import {
   setAdminCapabilities,
+  listAdminCapabilities,
   ADMIN_CAPABILITIES,
   type AdminCapability,
 } from '@/auth/admin-capabilities'
+import { logAccessChange } from '@/auth/access-audit'
 
 export type MutResult = { ok: true } | { ok: false; error: string }
 
@@ -22,7 +24,15 @@ export async function updateAdminCapabilities(
   if (!isSuperAdmin(ctx)) return { ok: false, error: '无权管理管理员权限' }
   const valid = capabilities.filter((c) => (ADMIN_CAPABILITIES as readonly string[]).includes(c))
   try {
+    const before = await listAdminCapabilities(ctx, targetUserId)
     await setAdminCapabilities(ctx, targetUserId, valid)
+    const added = valid.filter((c) => !before.includes(c))
+    const removed = before.filter((c) => !valid.includes(c))
+    const detail =
+      [added.length && `授予: ${added.join('、')}`, removed.length && `收回: ${removed.join('、')}`]
+        .filter(Boolean)
+        .join('；') || '无变化'
+    await logAccessChange(ctx, { targetUserId, action: 'update_capabilities', detail })
     revalidatePath('/dashboard/users/access')
     return { ok: true }
   } catch (e) {

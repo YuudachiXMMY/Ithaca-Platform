@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { requireAuthContext } from '@/auth/context'
 import { isSuperAdmin } from '@/auth/staff-authz'
 import { requireStaffTarget } from '@/auth/staff'
+import { logAccessChange } from '@/auth/access-audit'
 import { auth } from '@/auth/auth'
 
 export type MutResult = { ok: true } | { ok: false; error: string }
@@ -31,6 +32,7 @@ export async function impersonateAdmin(targetUserId: string): Promise<MutResult>
   }
   try {
     await auth.api.impersonateUser({ body: { userId: targetUserId }, headers: await headers() })
+    await logAccessChange(ctx, { targetUserId, action: 'impersonate' })
     return { ok: true }
   } catch (e) {
     console.error('impersonateAdmin failed', e)
@@ -38,8 +40,18 @@ export async function impersonateAdmin(targetUserId: string): Promise<MutResult>
   }
 }
 
+// 这个函数执行时 ctx 本身就是"被代登者"的身份(ctx.userId === 代登目标)，真正的操作者是
+// ctx.impersonatedBy —— 日志的 actorUserId 必须显式传它，默认值(ctx.userId)在这里是错的。
 export async function stopImpersonating(): Promise<MutResult> {
   try {
+    const ctx = await requireAuthContext()
+    if (ctx.impersonatedBy) {
+      await logAccessChange(ctx, {
+        actorUserId: ctx.impersonatedBy,
+        targetUserId: ctx.userId,
+        action: 'stop_impersonate',
+      })
+    }
     await auth.api.stopImpersonating({ headers: await headers() })
     return { ok: true }
   } catch (e) {
