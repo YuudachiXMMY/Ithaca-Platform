@@ -1,0 +1,101 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { updateAdminCapabilities } from './access-actions'
+import {
+  ADMIN_CAPABILITIES,
+  ADMIN_CAPABILITY_LABELS,
+  type AdminCapability,
+} from '@/auth/admin-capabilities'
+import { Button } from '@/components/ui/button'
+
+// M3.2: 每个管理员一个勾选面板，保存时整体替换(不是增量授予/撤销)。单步保存——这里的真正安全
+// 边界是 access-actions.ts 的 isSuperAdmin 检查，UI 步骤数不影响安全性，所以不照搬
+// PersonForm 的两步确认，保持简单。
+export function AccessCapabilityEditor({
+  userId,
+  initialCapabilities,
+}: {
+  userId: string
+  initialCapabilities: AdminCapability[]
+}) {
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<AdminCapability[]>(initialCapabilities)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+  const router = useRouter()
+
+  function toggle(cap: AdminCapability) {
+    setSelected((cur) => (cur.includes(cap) ? cur.filter((c) => c !== cap) : [...cur, cap]))
+  }
+
+  function save() {
+    setError(null)
+    startTransition(async () => {
+      const res = await updateAdminCapabilities(userId, selected)
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+      router.refresh()
+      setOpen(false)
+    })
+  }
+
+  if (!open) {
+    return (
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        管理权限
+      </Button>
+    )
+  }
+
+  return (
+    <div className="border-line bg-surface flex flex-col gap-3 rounded-md border p-4 shadow-sm">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {ADMIN_CAPABILITIES.map((cap) => (
+          <label
+            key={cap}
+            className={`flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm ${
+              selected.includes(cap) ? 'border-brand bg-brand-50' : 'border-line'
+            }`}
+          >
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={selected.includes(cap)}
+              onChange={() => toggle(cap)}
+            />
+            <span>
+              <strong className="block font-medium">{ADMIN_CAPABILITY_LABELS[cap].title}</strong>
+              <span className="text-ink-subtle mt-0.5 block text-xs">
+                {ADMIN_CAPABILITY_LABELS[cap].description}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="text-critical text-xs">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button disabled={pending} onClick={save}>
+          {pending ? '保存中…' : '保存'}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={pending}
+          onClick={() => {
+            setSelected(initialCapabilities)
+            setOpen(false)
+          }}
+        >
+          取消
+        </Button>
+      </div>
+    </div>
+  )
+}
