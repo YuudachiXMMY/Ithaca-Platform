@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { AuthError, requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import {
   createPortalUserCore,
   linkPortalUserCore,
@@ -149,6 +150,7 @@ export async function exportParents(): Promise<ExportResult> {
   try {
     const ctx = await requireAuthContext()
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'exports')
     const rows = await listPortalUsers(ctx, { kind: 'parent' })
     return {
       ok: true,

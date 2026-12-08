@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { AuthError, requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import {
   createStaffUserCore,
   setStaffRoleCore,
@@ -125,6 +126,7 @@ async function exportStaffRows(kind: 'teacher' | 'admin'): Promise<ExportResult>
   try {
     const ctx = await requireAuthContext()
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'exports')
     const staff = await listStaff(ctx)
     const rows = staff.filter((s) =>
       kind === 'admin' ? isAdminRole(s.role) : !isAdminRole(s.role),

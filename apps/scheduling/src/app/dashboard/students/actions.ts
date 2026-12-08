@@ -5,6 +5,7 @@ import { inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { actorOwnsStudent, studentIdsForActor } from '@/auth/scope'
 import { forTenant } from '@/db/tenant'
 import { student } from '@/db/schema'
@@ -132,6 +133,8 @@ export async function restoreStudent(id: string): Promise<StudentResult> {
 // 用这个 tab 实际展示的字段:姓名/年级/微信/状态/创建时间。
 export async function exportStudents(): Promise<ExportResult> {
   try {
+    const ctx = await requireAuthContext()
+    await requireAdminCapability(ctx, 'exports')
     const rows = await listStudents()
     return {
       ok: true,

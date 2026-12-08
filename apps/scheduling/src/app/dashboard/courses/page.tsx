@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireAuthContext } from '@/auth/context'
 import { requirePagePermission, can } from '@/auth/authorize'
+import { requireAdminCapabilityPage } from '@/auth/admin-capability-gate'
 import { isWholeTenantActor } from '@/auth/scope'
 import { listCourses, listSections } from './actions'
 import { listTeachers } from './data'
@@ -15,6 +16,7 @@ import { Panel } from '@/components/ui/panel'
 export default async function CoursesPage() {
   const ctx = await requireAuthContext()
   requirePagePermission(ctx, { course: ['list'] })
+  await requireAdminCapabilityPage(ctx, 'courses')
   // CR2: only whole-tenant admins get the teacher picker; fetch the assignable list only for them.
   const canAssignTeacher = isWholeTenantActor(ctx)
   // 多教师改造: only owner/admin may CREATE courses/sections or EDIT their settings. A teacher/assistant
