@@ -4,7 +4,7 @@ import { adminDb } from '@/db/admin'
 import { organization, user, member, adminCapability } from '@/db/schema'
 import { DEFAULT_ADMIN_CAPABILITIES } from '@/auth/admin-capabilities'
 
-// R3 review (orch-review PR#41)：drizzle/0030_admin_capability.sql 里的"flag day"回填 SQL
+// R3 review：drizzle/0030_admin_capability.sql 里的"flag day"回填 SQL
 // （给迁移上线前就已经是 admin 的账号自动授予默认权限）之前没有任何自动化测试真的跑过这段 SQL——
 // admin-capabilities.test.ts/staff-admin.test.ts 测的都是应用层的 seedDefaultAdminCapabilities，
 // 走的是 TS 代码路径，从不触发这段只在 db:migrate 时跑一次的迁移 SQL。这里直接把那段 INSERT

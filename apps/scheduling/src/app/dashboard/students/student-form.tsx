@@ -6,9 +6,9 @@ import { updateStudent, archiveStudent, type Student } from './actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/field'
 
-// orch-review PR#41: M1 把"新建学生"整体搬进了统一的 Add Person 弹窗(person-form.tsx)，这个
-// 组件唯一的调用点(students-tab.tsx)现在只传已有的 student 用于编辑——`student` 因此改为必填，
-// 原来的"新建"分支(isEdit=false)已经不可达，一并删除。
+// "新建学生"整体搬进了统一的 Add Person 弹窗(person-form.tsx)，这个组件唯一的调用点
+// (students-tab.tsx)现在只传已有的 student 用于编辑——`student` 因此改为必填，原来的"新建"
+// 分支(isEdit=false)已经不可达，一并删除。
 export default function StudentForm({ student }: { student: Student }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(student.name)

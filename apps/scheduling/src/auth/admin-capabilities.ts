@@ -3,13 +3,14 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { forTenant, type TenantExecutor } from '@/db/tenant'
 import { adminCapability } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
-// CI fix (orch-review PR#41 跟进)：纯常量/类型挪到不带 server-only 的 admin-capability-labels.ts
+// CI fix：纯常量/类型挪到不带 server-only 的 admin-capability-labels.ts
 // (access-capability-editor.tsx 是 'use client' 组件，需要它们)，这里保留原路径的重新导出，
 // 其余 server-only 调用方(admin-capability-gate.ts/staff.ts/access-actions.ts/access/page.tsx)
 // 不用改一行 import。
 import type { AdminCapability } from '@/auth/admin-capability-labels'
 
-export { ADMIN_CAPABILITIES, ADMIN_CAPABILITY_LABELS, type AdminCapability } from '@/auth/admin-capability-labels'
+export { ADMIN_CAPABILITIES, ADMIN_CAPABILITY_LABELS } from '@/auth/admin-capability-labels'
+export type { AdminCapability }
 
 // M3: 管理员细颗粒权限 —— 只对持有 admin 角色、但不是超管(ctx.isPlatformAdmin)的账号生效。
 // owner 与超管永远全通过，不查这张表(调用方在 requirePagePermission/requirePermission 旁边
@@ -20,7 +21,7 @@ export { ADMIN_CAPABILITIES, ADMIN_CAPABILITY_LABELS, type AdminCapability } fro
 // setStaffRoleCore)；日后调整权限走 Access 页的显式勾选，不会再触发默认值。
 export const DEFAULT_ADMIN_CAPABILITIES: AdminCapability[] = ['people', 'schedule', 'reports']
 
-// R3 review (orch-review PR#41)：每个函数新增可选的 exec —— 调用方在 db.transaction(tx => …)
+// R3 review：每个函数新增可选的 exec —— 调用方在 db.transaction(tx => …)
 // 里传 tx，就能让权限变更和旁边的审计写入(access-audit.ts 的 logAccessChange)落进同一个事务，
 // 失败时一起回滚。不传时行为不变(forTenant 默认开自己的事务)，不影响既有 ~20 处调用点。
 export async function listAdminCapabilities(

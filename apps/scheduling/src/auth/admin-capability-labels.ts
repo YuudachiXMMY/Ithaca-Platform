@@ -1,4 +1,4 @@
-// CI fix (orch-review PR#41 跟进)：这几个符号被拆出 admin-capabilities.ts 单独成文件——那个文件
+// CI fix：这几个符号被拆出 admin-capabilities.ts 单独成文件——那个文件
 // 顶部有 `import 'server-only'`(里面的函数真的要碰 DB)，而 access-capability-editor.tsx 是
 // 'use client' 组件，需要在浏览器里渲染 ADMIN_CAPABILITIES/ADMIN_CAPABILITY_LABELS 这两个纯常量。
 // 静态 import 不看你用到了哪个具体导出——只要整份模块进了客户端 bundle 的依赖图，`server-only`

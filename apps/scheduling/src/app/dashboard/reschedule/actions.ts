@@ -22,9 +22,9 @@ export type RejectActionResult =
 export async function approveRescheduleRequest(id: string): Promise<ApproveActionResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { rescheduleRequest: ['approve'] })
-  // orch-review PR#41 C2: 'schedule' capability's own label says "查看排课并审批调课申请" —
-  // f47abec wired the checkpoint into courses/schedule/reports but missed this parallel approval
-  // surface, so revoking 'schedule' from an admin had no effect here (org-RBAC rescheduleRequest
+  // 'schedule' capability's own label says "查看排课并审批调课申请" — the checkpoint was
+  // originally wired into courses/schedule/reports but missed this parallel approval surface,
+  // so revoking 'schedule' from an admin had no effect here (org-RBAC rescheduleRequest
   // permission alone let them keep approving/rejecting).
   await requireAdminCapability(ctx, 'schedule')
   try {

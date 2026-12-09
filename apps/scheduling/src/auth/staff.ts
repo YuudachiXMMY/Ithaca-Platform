@@ -81,7 +81,7 @@ const roleList = (role: string) => role.split(',').map((r) => r.trim())
 // Create a staff login (teacher/assistant/admin) as a member of the acting org. Tiered RBAC: minting an
 // `admin` requires a super admin (assertCanManageRole). Unlike portal provisioning, a colliding email is
 // REFUSED loudly (never silently reused) — a staff login must be a fresh account so the operator is never
-// told a password was set on an account they didn't touch (the PR#32/A MEDIUM lesson).
+// told a password was set on an account they didn't touch.
 export async function createStaffUserCore(
   ctx: AuthContext,
   input: CreateStaffInput,

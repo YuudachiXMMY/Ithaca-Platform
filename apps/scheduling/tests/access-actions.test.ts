@@ -4,7 +4,7 @@ import { adminDb } from '@/db/admin'
 import { organization, user, member, adminCapability, accessAuditLog } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 
-// R3 review (orch-review PR#41)：updateAdminCapabilities(access-actions.ts)之前零测试覆盖。
+// R3 review：updateAdminCapabilities(access-actions.ts)之前零测试覆盖。
 // 这里只 mock 身份层(requireAuthContext/isSuperAdmin)和需要受控失败的审计写入
 // (logAccessChange)，setAdminCapabilities/requireStaffTarget 都是真实实现、打真实的隔离测试
 // 库——这样"事务失败时权限变更真的回滚"这条断言才是验证了真实行为，不是验证 mock 调用参数。

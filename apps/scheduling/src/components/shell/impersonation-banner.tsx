@@ -13,10 +13,11 @@ export function ImpersonationBanner({ targetName }: { targetName: string }) {
   const [pending, startTransition] = useTransition()
   const router = useRouter()
 
-  // orch-review PR#41: stop() 曾经无条件 router.push，忽略 stopImpersonating() 的返回值——
-  // 一旦 Better Auth 的 stopImpersonating API 调用本身失败(网络抖动等)，操作者会在毫无提示的
-  // 情况下反复点"退出预览"，这条失败路径连 console.error 都没有，比代登审计失败更隐蔽。镜像
-  // 同目录 impersonate-control.tsx 的写法：失败时留在原地显示错误，不假装已经退出。
+  // stop() 曾经无条件 router.push，忽略 stopImpersonating() 的返回值——一旦 Better Auth 的
+  // stopImpersonating API 调用本身失败(网络抖动等)，操作者会在毫无提示的情况下反复点
+  // "退出预览"，这条失败路径连 console.error 都没有，比代登审计失败更隐蔽。镜像
+  // src/app/dashboard/users/impersonate-control.tsx 的写法：失败时留在原地显示错误，
+  // 不假装已经退出。
   function stop() {
     setError(null)
     startTransition(async () => {
@@ -36,7 +37,7 @@ export function ImpersonationBanner({ targetName }: { targetName: string }) {
         这不是你自己的账号。
       </span>
       <span className="flex items-center gap-2">
-        {error && <span>{error}</span>}
+        {error && <span className="text-critical text-xs">{error}</span>}
         <Button variant="critical" disabled={pending} onClick={stop}>
           {pending ? '退出中…' : '退出预览'}
         </Button>

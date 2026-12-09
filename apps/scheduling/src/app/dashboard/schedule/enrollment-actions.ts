@@ -32,8 +32,8 @@ const enrollSchema = z.object({
 // B31 fix on the grade write path, which is exactly the ownership relation this "minting" gate depends on.
 // The final student-denial message differs per verb (add vs remove), so it is a parameter.
 //
-// orch-review PR#41 C1: this is the SAME write surface courses/actions.ts gates with the M3
-// 'courses' admin_capability — an admin whose capability was revoked could otherwise keep
+// This is the SAME write surface courses/actions.ts gates with the M3 'courses' admin_capability
+// — an admin whose capability was revoked could otherwise keep
 // enrolling/unenrolling students through /dashboard/teach/[sectionId]'s roster tab (which only
 // checks the org-RBAC course:['update'] permission above, not the capability table) even though
 // /dashboard/courses itself was already closed to them. Teachers/assistants are unaffected:

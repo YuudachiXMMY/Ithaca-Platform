@@ -9,9 +9,9 @@ import { Heading } from '@/components/ui/heading'
 // rescheduleLessonCore (same conflict check + GiST backstop as the calendar), reject closes it.
 // Assistants can list but not approve/reject → the buttons are hidden (actions also re-check).
 //
-// orch-review PR#41 C2: canReview also folds in the M3 'schedule' admin_capability (no-ops for
-// non-admin roles) so an admin whose capability was revoked sees the buttons hidden here instead
-// of hitting the server-side AuthError in approveRescheduleRequest/rejectRescheduleRequest.
+// canReview also folds in the M3 'schedule' admin_capability (no-ops for non-admin roles) so an
+// admin whose capability was revoked sees the buttons hidden here instead of hitting the
+// server-side AuthError in approveRescheduleRequest/rejectRescheduleRequest.
 export default async function ReschedulePage() {
   const ctx = await requireAuthContext()
   requirePagePermission(ctx, { rescheduleRequest: ['list'] })

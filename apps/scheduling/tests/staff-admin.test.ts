@@ -181,7 +181,7 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     expect(caps).toEqual([])
   })
 
-  // R3 review (orch-review PR#41)：owner→admin 这条转换，isAdminRole('owner') 和
+  // R3 review：owner→admin 这条转换，isAdminRole('owner') 和
   // isAdminRole('admin') 都是 true，所以 setStaffRoleCore 的 wasAdmin/staysAdmin 分支都不触发——
   // 这是故意的 no-op（owner 降级为 admin 不应该凭空获得一套默认权限集合，也不应该清空任何已有的
   // admin_capability 行），但之前没有任何测试锚定这条行为，"一次改坏 isAdminRole 的实现细节"不会

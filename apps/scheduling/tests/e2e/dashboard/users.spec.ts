@@ -58,9 +58,9 @@ test.describe('用户管理', () => {
     await expect(accountRow(page, name)).toBeVisible()
   })
 
-  // orch-review PR#41: 统一弹窗(person-form.tsx)上线时丢了 PR#32 的"账号复用"警告分支——
-  // 不管 createPortalUser 返回的 created 是不是 false，都说"已新建"。这里用 e2e 种子里已存在
-  // 于本机构的家长邮箱触发 created:false 路径，锁定警告文案确实渲染、且不再误导为"已新建"。
+  // 统一弹窗(person-form.tsx)上线时丢了"账号复用"警告分支——不管 createPortalUser 返回的
+  // created 是不是 false，都说"已新建"。这里用 e2e 种子里已存在于本机构的家长邮箱触发
+  // created:false 路径，锁定警告文案确实渲染、且不再误导为"已新建"。
   test('家长 Tab 用已存在于本机构的邮箱新建 —— 提示账号复用而非"已新建"', async ({ page }) => {
     const name = `E2E临时-复用家长-${Date.now()}`
     await page.goto('/dashboard/users?tab=parents')

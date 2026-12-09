@@ -8,7 +8,7 @@ import { getSectionHeader, getSectionRoster } from '../data'
 // 学生 tab: the existing SectionRoster, embedded (always-open) and SC-seeded so there's no client
 // useEffect fetch. Assistant (course:read only) gets a read-only roster.
 //
-// orch-review PR#41 C1: org-RBAC course:['update'] alone used to decide readOnly, so an admin
+// org-RBAC course:['update'] alone used to decide readOnly, so an admin
 // whose 'courses' admin_capability was revoked still saw a writable roster here even though
 // /dashboard/courses itself was already closed to them — enrollStudent/unenrollStudent now also
 // enforce the capability server-side, but the UI should reflect the same boundary instead of
