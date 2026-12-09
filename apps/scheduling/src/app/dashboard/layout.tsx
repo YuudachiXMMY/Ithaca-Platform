@@ -6,6 +6,7 @@ import { isPortalRole } from '@/auth/portal'
 import { unreadCountForUserCore } from '@/lib/notification-core'
 import { AppShell } from '@/components/shell/app-shell'
 import { AccountButton } from '@/components/shell/account-button'
+import { ImpersonationBanner } from '@/components/shell/impersonation-banner'
 import { buildDashboardNav } from './_nav/nav-items'
 
 // UX-level guard ONLY. Real authorization is re-checked in every Server Action /
@@ -33,8 +34,16 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   const nav = buildDashboardNav({ canManageUsers, canManageSite, unreadCount })
 
+  // M4: ctx.impersonatedBy 非空 = 当前会话是超管从 Access 页代登来的(Better Auth admin 插件的
+  // session.impersonatedBy)。横条要一直显示，不管代登进来的人在 /dashboard 哪个子页面——
+  // 这是防呆，不是便利功能，所以放在 layout 这一层而不是某个具体页面里。名字从
+  // ctx.impersonatedUserName 拿(src/auth/context.ts 已经顺手带出 session.user.name)，不在
+  // 这里裸查 user 表 —— 这个文件不在 scripts/check-tenant-db-access.ts 的 ALLOWLIST 里。
+  const impersonating = Boolean(ctx.impersonatedBy)
+
   return (
     <AppShell nav={nav} title="课程排课系统" accountSlot={<AccountButton />}>
+      {impersonating && <ImpersonationBanner targetName={ctx.impersonatedUserName ?? ctx.userId} />}
       {children}
     </AppShell>
   )

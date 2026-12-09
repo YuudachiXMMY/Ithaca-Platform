@@ -1,0 +1,4 @@
+CREATE TYPE "public"."access_audit_action" AS ENUM('update_capabilities', 'impersonate', 'stop_impersonate');--> statement-breakpoint
+CREATE TYPE "public"."admin_capability_kind" AS ENUM('people', 'courses', 'schedule', 'reports', 'website', 'exports');--> statement-breakpoint
+ALTER TABLE "admin_capability" ALTER COLUMN "capability" SET DATA TYPE "public"."admin_capability_kind" USING "capability"::"public"."admin_capability_kind";--> statement-breakpoint
+ALTER TABLE "access_audit_log" ALTER COLUMN "action" SET DATA TYPE "public"."access_audit_action" USING "action"::"public"."access_audit_action";

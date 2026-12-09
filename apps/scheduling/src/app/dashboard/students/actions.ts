@@ -3,12 +3,15 @@
 import { z } from 'zod'
 import { inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
-import { requireAuthContext } from '@/auth/context'
+import { AuthError, requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { actorOwnsStudent, studentIdsForActor } from '@/auth/scope'
 import { forTenant } from '@/db/tenant'
 import { student } from '@/db/schema'
 import { accountNoteSchema } from '@/lib/note-schema'
+import { formatDateTime } from '@/lib/format-datetime'
+import type { ExportResult } from '@/components/ui/export-button'
 
 export type Student = typeof student.$inferSelect
 
@@ -29,6 +32,7 @@ export type StudentResult = { ok: true; row: Student } | { ok: false; error: str
 export async function createStudent(input: CreateStudentInput): Promise<StudentResult> {
   const ctx = await requireAuthContext() // 1) verified principal + tenant (ignore any client orgId)
   requirePermission(ctx, { student: ['create'] }) // 2) RBAC guard at the top
+  await requireAdminCapability(ctx, 'people')
   const parsed = createStudentSchema.safeParse(input) // 3) validate + trim before persisting
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
   const [row] = await forTenant(ctx).insert(student, {
@@ -75,6 +79,7 @@ export type UpdateStudentInput = z.input<typeof updateStudentSchema>
 export async function updateStudent(id: string, input: UpdateStudentInput): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   // 工作流 E: a section-scoped teacher may only edit a student they teach.
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权修改该学生' }
   const parsed = updateStudentSchema.safeParse(input)
@@ -96,6 +101,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput): Prom
 export async function setStudentNotes(id: string, note: string): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权修改该学生' }
   const parsed = accountNoteSchema.safeParse(note)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -110,6 +116,7 @@ export async function setStudentNotes(id: string, note: string): Promise<Student
 export async function archiveStudent(id: string): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权归档该学生' }
   const [row] = await forTenant(ctx).update(student, id, { status: 'archived' })
   revalidatePath('/dashboard/users')
@@ -120,8 +127,36 @@ export async function archiveStudent(id: string): Promise<StudentResult> {
 export async function restoreStudent(id: string): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权恢复该学生' }
   const [row] = await forTenant(ctx).update(student, id, { status: 'active' })
   revalidatePath('/dashboard/users')
   return { ok: true, row }
+}
+
+// M0.4: /dashboard/users 学生 tab 的 CSV 导出。没有邮箱/角色列(学生档案不保证有登录账号)，
+// 用这个 tab 实际展示的字段:姓名/年级/微信/状态/创建时间。
+export async function exportStudents(): Promise<ExportResult> {
+  try {
+    const ctx = await requireAuthContext()
+    await requireAdminCapability(ctx, 'exports')
+    const rows = await listStudents()
+    return {
+      ok: true,
+      filename: 'students',
+      headers: ['姓名', '年级', '微信', '状态', '创建时间'],
+      rows: rows.map((s) => [
+        s.name,
+        s.schoolGrade ?? '',
+        s.parentWechat ?? '',
+        s.status === 'archived' ? '已归档' : '在读',
+        formatDateTime(s.createdAt),
+      ]),
+    }
+  } catch (e) {
+    console.error('exportStudents failed', e)
+    // R3 review：无权限/未授予 exports 能力时应返回具体拒绝文案，不是笼统的"导出失败"。
+    if (e instanceof AuthError) return { ok: false, error: '无权导出' }
+    return { ok: false, error: '导出失败' }
+  }
 }

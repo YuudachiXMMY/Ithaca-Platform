@@ -211,6 +211,27 @@
       "when": 1796219576007,
       "tag": "0029_ancient_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796739481341,
+      "tag": "0030_admin_capability",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796741912899,
+      "tag": "0031_access_audit_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796778073632,
+      "tag": "0032_admin_capability_access_audit_enums",
+      "breakpoints": true
     }
   ]
 }

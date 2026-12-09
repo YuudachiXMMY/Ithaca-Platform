@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext, AuthError } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { actorOwnsSection } from '@/auth/scope'
 import { db } from '@/db'
 import { forTenant } from '@/db/tenant'
@@ -91,6 +92,7 @@ export async function addSectionTeacher(
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { course: ['update'] })
+    await requireAdminCapability(ctx, 'courses')
     const { sectionId, userId } = assignSchema.parse(input)
 
     // The section must belong to this tenant (findById is tenant-scoped) — a clean error, and the FK would
@@ -139,6 +141,7 @@ export async function removeSectionTeacher(
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { course: ['update'] })
+    await requireAdminCapability(ctx, 'courses')
     const { sectionId, userId } = assignSchema.parse(input)
 
     const section = await forTenant(ctx).findById(classSection, sectionId)

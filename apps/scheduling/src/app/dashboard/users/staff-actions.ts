@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { AuthError, requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import {
   createStaffUserCore,
   setStaffRoleCore,
@@ -12,6 +13,10 @@ import {
 } from '@/auth/staff'
 import { resetUserPasswordCore } from '@/auth/password'
 import { consumeRateLimit } from '@/lib/rate-limit'
+import { isAdminRole, roleLabel } from '@/auth/roles'
+import { formatDateTime } from '@/lib/format-datetime'
+import type { ExportResult } from '@/components/ui/export-button'
+import { listStaff } from './data'
 
 // Throttle admin password resets per acting user. No secret is guessed here (the admin sets the new
 // password), so this is abuse/spam containment rather than anti-brute-force: a hijacked manager session
@@ -35,6 +40,7 @@ export async function createStaffUser(input: CreateStaffInput): Promise<CreateSt
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     const res = await createStaffUserCore(ctx, input)
     revalidatePath('/dashboard/users')
     return { ok: true, ...res }
@@ -49,6 +55,7 @@ export async function setStaffRole(targetUserId: string, newRole: string): Promi
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await setStaffRoleCore(ctx, targetUserId, newRole)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -63,6 +70,7 @@ export async function deactivateStaff(targetUserId: string): Promise<MutResult> 
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await deactivateStaffCore(ctx, targetUserId)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -84,9 +92,13 @@ export async function resetUserPassword(
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     const gate = consumeRateLimit(`reset-pw:${ctx.userId}`, RESET_PW_LIMIT)
     if (!gate.allowed) {
-      return { ok: false, error: `操作过于频繁，请 ${Math.ceil(gate.retryAfterMs / 1000)} 秒后再试` }
+      return {
+        ok: false,
+        error: `操作过于频繁，请 ${Math.ceil(gate.retryAfterMs / 1000)} 秒后再试`,
+      }
     }
     await resetUserPasswordCore(ctx, targetUserId, newPassword)
     revalidatePath('/dashboard/users')
@@ -102,6 +114,7 @@ export async function reactivateStaff(targetUserId: string): Promise<MutResult> 
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await reactivateStaffCore(ctx, targetUserId)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -110,4 +123,44 @@ export async function reactivateStaff(targetUserId: string): Promise<MutResult> 
     if (e instanceof AuthError) return { ok: false, error: '无权启用该员工' }
     return { ok: false, error: e instanceof Error ? e.message : '启用失败' }
   }
+}
+
+// M0.4: 教师/管理员 tab 的 CSV 导出 —— 都从同一张 listStaff 取数，按 isAdminRole 分流，
+// 与两个 tab 各自的角色过滤口径保持一致。
+async function exportStaffRows(kind: 'teacher' | 'admin'): Promise<ExportResult> {
+  try {
+    const ctx = await requireAuthContext()
+    requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'exports')
+    const staff = await listStaff(ctx)
+    const rows = staff.filter((s) =>
+      kind === 'admin' ? isAdminRole(s.role) : !isAdminRole(s.role),
+    )
+    return {
+      ok: true,
+      filename: kind === 'admin' ? 'admins' : 'teachers',
+      headers: ['姓名', '邮箱', '角色', '状态', '创建时间'],
+      rows: rows.map((s) => [
+        s.name,
+        s.email,
+        roleLabel(s.role),
+        s.banned ? '已停用' : '在用',
+        formatDateTime(s.createdAt),
+      ]),
+    }
+  } catch (e) {
+    console.error('exportStaffRows failed', e)
+    // R3 review：同文件其余 action 都会把 AuthError 翻译成具体的中文拒绝文案，这里原来漏了，
+    // 无权限/未授予 exports 能力时用户看到的是笼统的"导出失败"而不是"无权导出"。
+    if (e instanceof AuthError) return { ok: false, error: '无权导出' }
+    return { ok: false, error: '导出失败' }
+  }
+}
+
+export async function exportTeachers(): Promise<ExportResult> {
+  return exportStaffRows('teacher')
+}
+
+export async function exportAdmins(): Promise<ExportResult> {
+  return exportStaffRows('admin')
 }

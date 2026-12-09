@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq, gte, ne, inArray } from 'drizzle-orm'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { actorOwnsLesson, actorOwnsSectionById, sectionIdsForActor } from '@/auth/scope'
 import { forTenant } from '@/db/tenant'
 import { lesson } from '@/db/schema'
@@ -28,6 +29,7 @@ export async function createLessonAction(
 ): Promise<ScheduleResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { lesson: ['create'] })
+  await requireAdminCapability(ctx, 'schedule')
   const result = await scheduleLessonCore(ctx, input)
   revalidatePath('/dashboard/schedule')
   return result
@@ -38,6 +40,7 @@ export async function rescheduleLessonAction(
 ): Promise<ScheduleResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { lesson: ['update'] })
+  await requireAdminCapability(ctx, 'schedule')
   const result = await rescheduleLessonCore(ctx, input)
   revalidatePath('/dashboard/schedule')
   return result
@@ -46,6 +49,7 @@ export async function rescheduleLessonAction(
 export async function cancelLessonAction(id: string): Promise<{ ok: true }> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { lesson: ['update'] })
+  await requireAdminCapability(ctx, 'schedule')
   // 工作流 E: a section-scoped teacher may only cancel a lesson of a section they teach.
   if (!(await actorOwnsLesson(ctx, id))) throw new Error('无权取消该课节')
   // Tombstone (P2-8): keep the row so re-materialization can't resurrect it.
@@ -69,6 +73,7 @@ export async function cancelLessonsAction(ids: string[]): Promise<CancelLessonsR
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
   try {
     requirePermission(ctx, { lesson: ['update'] })
+    await requireAdminCapability(ctx, 'schedule')
     // Dedupe so a repeated id can't inflate the count.
     const unique = [...new Set(parsed.data)]
     // 多教师 SECURITY: whole-tenant staff may cancel any of the tenant's lessons; a section-scoped teacher
@@ -140,6 +145,7 @@ export async function addSessionsAction(
   const data = parsed.data
   try {
     requirePermission(ctx, { lesson: ['create'] })
+    await requireAdminCapability(ctx, 'schedule')
     // 工作流 E: a section-scoped teacher may only add sessions to a section they teach.
     if (!(await actorOwnsSectionById(ctx, data.sectionId)))
       return { ok: false, error: '无权在该班级排课' }
@@ -181,6 +187,7 @@ export async function updateLessonAction(
 ): Promise<UpdateLessonResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { lesson: ['update'] })
+  await requireAdminCapability(ctx, 'schedule')
   const parsed = updateLessonSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -217,6 +224,7 @@ export async function getLessonMeta(lessonId: string): Promise<LessonMeta | null
 export async function cancelSeriesAction(sectionId: string): Promise<{ canceled: number }> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { lesson: ['update'] })
+  await requireAdminCapability(ctx, 'schedule')
   // 工作流 E: a section-scoped teacher may only bulk-cancel a section they teach — this destroys every
   // future lesson of the section, so a guessed same-tenant sectionId must never reach the loop.
   if (!(await actorOwnsSectionById(ctx, sectionId))) throw new Error('无权取消该班级排课')

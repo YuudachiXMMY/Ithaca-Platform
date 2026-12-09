@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import {
   approveRescheduleRequestCore,
   rejectRescheduleRequestCore,
@@ -21,6 +22,11 @@ export type RejectActionResult =
 export async function approveRescheduleRequest(id: string): Promise<ApproveActionResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { rescheduleRequest: ['approve'] })
+  // 'schedule' capability's own label says "查看排课并审批调课申请" — the checkpoint was
+  // originally wired into courses/schedule/reports but missed this parallel approval surface,
+  // so revoking 'schedule' from an admin had no effect here (org-RBAC rescheduleRequest
+  // permission alone let them keep approving/rejecting).
+  await requireAdminCapability(ctx, 'schedule')
   try {
     const res = await approveRescheduleRequestCore(ctx, id)
     if (res.ok) {
@@ -40,6 +46,7 @@ export async function rejectRescheduleRequest(
 ): Promise<RejectActionResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { rescheduleRequest: ['reject'] })
+  await requireAdminCapability(ctx, 'schedule')
   try {
     const row = await rejectRescheduleRequestCore(ctx, id, note)
     revalidatePath('/dashboard/reschedule')

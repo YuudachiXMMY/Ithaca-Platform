@@ -5,7 +5,7 @@ import { contactMessage, subscriber, popup, emailCampaign } from '@/db/schema'
 import { BusinessError } from '@/lib/errors'
 import type { AuthContext } from '@/auth/context'
 import { assertSiteAdmin } from './authz'
-import { buildPagination, clampPage, type PageQuery, type Pagination } from './pagination'
+import { buildPagination, clampPage, type PageQuery, type Pagination } from '@/lib/pagination'
 import { createPopupSchema, updatePopupSchema } from './schemas'
 
 // 官网控制台的读 + 简单 CRUD(询盘 / 订阅者 / 弹窗 / 概览统计)。邮件群发的复杂状态机单独放在

@@ -6,7 +6,8 @@ import { db } from '@/db'
 import { user as userTable, member, session } from '@/db/schema'
 import { deprovisionPortalMember } from '@/auth/provision'
 import { assertCanManageRole } from '@/auth/staff-authz'
-import { STAFF_ROLES } from '@/auth/roles'
+import { seedDefaultAdminCapabilities, clearAdminCapabilities } from '@/auth/admin-capabilities'
+import { STAFF_ROLES, isAdminRole } from '@/auth/roles'
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_MESSAGE } from '@/auth/password-policy'
 import { accountNoteSchema } from '@/lib/note-schema'
 import { BusinessError, isUniqueViolation } from '@/lib/errors'
@@ -36,7 +37,10 @@ export type CreateStaffInput = z.input<typeof createStaffSchema>
 // Resolve the target's membership in the acting tenant (cross-tenant guard) and return its role. A
 // targetUserId that is not a member of THIS org is refused — the same "no cross-tenant reach" rule as
 // linkPortalUserCore.
-async function requireStaffTarget(ctx: AuthContext, targetUserId: string): Promise<string> {
+// M4: exported so impersonate-actions.ts(/dashboard/users)可以复用同一条"目标必须是本机构
+// 成员"检查，而不是在那个文件里再裸写一次 db.select(member)(那个文件不在
+// scripts/check-tenant-db-access.ts 的 ALLOWLIST 里)。
+export async function requireStaffTarget(ctx: AuthContext, targetUserId: string): Promise<string> {
   const [m] = await db
     .select({ role: member.role })
     .from(member)
@@ -77,7 +81,7 @@ const roleList = (role: string) => role.split(',').map((r) => r.trim())
 // Create a staff login (teacher/assistant/admin) as a member of the acting org. Tiered RBAC: minting an
 // `admin` requires a super admin (assertCanManageRole). Unlike portal provisioning, a colliding email is
 // REFUSED loudly (never silently reused) — a staff login must be a fresh account so the operator is never
-// told a password was set on an account they didn't touch (the PR#32/A MEDIUM lesson).
+// told a password was set on an account they didn't touch.
 export async function createStaffUserCore(
   ctx: AuthContext,
   input: CreateStaffInput,
@@ -103,6 +107,30 @@ export async function createStaffUserCore(
     await deprovisionPortalMember(userId) // roll back the just-minted user → no orphan (same teardown as portal)
     throw e
   }
+  // M3: 一个全新的 admin 账号默认拿到 Figma 的默认权限集合(人员/排课/报告)，其余两项(官网运营、
+  // 数据下载)需要超管在 Access 页显式授予。不影响 teacher/assistant —— 它们的访问权始终来自
+  // member.role，与这张表无关。
+  //
+  // R3 review：这一步没法和上面的 auth.api.addMember 包进同一个 Postgres 事务——Better Auth
+  // 的 API 调用管自己的连接，不接受外部 tx。失败时账号已经真实创建成功(只是默认权限集合没
+  // 落地，或只落地了一部分——setAdminCapabilities 内部是逐条 insert 的循环，中途失败不会回滚
+  // 已经成功的那几条)，不应该让整个创建报错；无论是零条还是落了一两条，都仍是 fail-closed 的
+  // 中间态(isCapabilityGated 对"缺这项能力"一律拒绝而不是放行，不会多给)，可以在 Access 页
+  // 手动补授权恢复，所以只结构化记日志，不让这个账号创建流程因此失败。
+  if (isAdminRole(data.role)) {
+    try {
+      await seedDefaultAdminCapabilities(ctx, userId)
+    } catch (e) {
+      console.error(
+        'createStaffUserCore: seedDefaultAdminCapabilities failed after user creation succeeded',
+        {
+          userId,
+          tenantId: ctx.tenantId,
+          error: e,
+        },
+      )
+    }
+  }
   return { userId }
 }
 
@@ -127,6 +155,15 @@ export async function setStaffRoleCore(
 
   const wasOwner = roleList(oldRole).includes('owner')
   const staysOwner = roleList(newRole).includes('owner')
+  // M3: 提升为 admin → 落地默认权限集合；从 admin 降级走 → 清空残留的权限行，避免"已经不是
+  // admin 了，但权限表里还留着几条"的脏状态(日后重新提升回 admin 会再走一次默认值，不是续用
+  // 旧的授权)。
+  //
+  // R3 review：这两步现在并进下面同一个 db.transaction——之前 seed/clear 在事务外单独调用，
+  // 角色更新成功但紧跟的权限表写入失败时，member.role 已经落库却没人回滚，整体抛错给调用方，
+  // 留下"新角色但权限表没跟上"的中间态。并入同一个事务后二者要么一起提交要么一起回滚。
+  const wasAdmin = isAdminRole(oldRole)
+  const staysAdmin = isAdminRole(newRole)
   // B39: count-then-write is one transaction with a row lock so a concurrent demote/deactivate can't
   // also read ">1" and strand the tenant at zero usable owners.
   await db.transaction(async (tx) => {
@@ -137,6 +174,8 @@ export async function setStaffRoleCore(
       .update(member)
       .set({ role: newRole })
       .where(and(eq(member.userId, targetUserId), eq(member.organizationId, ctx.tenantId)))
+    if (!wasAdmin && staysAdmin) await seedDefaultAdminCapabilities(ctx, targetUserId, tx)
+    else if (wasAdmin && !staysAdmin) await clearAdminCapabilities(ctx, targetUserId, tx)
   })
 }
 

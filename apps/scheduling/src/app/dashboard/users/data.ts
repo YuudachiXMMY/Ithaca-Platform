@@ -4,7 +4,8 @@ import { db } from '@/db'
 import { member, user, portalLink, student } from '@/db/schema'
 import { forTenant } from '@/db/tenant'
 import { isPortalRole } from '@/auth/portal'
-import { hasRole } from '@/auth/roles'
+import { hasRole, isAdminRole } from '@/auth/roles'
+import { listStudents } from '../students/actions'
 import type { AuthContext } from '@/auth/context'
 
 export type PortalUserRow = {
@@ -13,6 +14,7 @@ export type PortalUserRow = {
   email: string
   role: string
   notes: string | null
+  banned: boolean
   createdAt: Date
   updatedAt: Date
   students: { id: string; name: string }[]
@@ -37,6 +39,7 @@ export async function listPortalUsers(
       email: user.email,
       role: member.role,
       notes: user.notes,
+      banned: user.banned,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     })
@@ -46,11 +49,13 @@ export async function listPortalUsers(
   // member.role may be a comma-separated multi-role string ('parent,student'), so filter in JS via
   // isPortalRole — an inArray(member.role, [...]) would miss the composite values. When opts.kind is set,
   // narrow to accounts whose parsed role list contains that kind (same comma-multi parsing).
-  const portalUsers = rows.filter((r) => {
-    if (!isPortalRole(r.role)) return false
-    if (!opts?.kind) return true
-    return hasRole(r.role, opts.kind)
-  })
+  const portalUsers = rows
+    .filter((r) => {
+      if (!isPortalRole(r.role)) return false
+      if (!opts?.kind) return true
+      return hasRole(r.role, opts.kind)
+    })
+    .map((r) => ({ ...r, banned: r.banned ?? false }))
   if (portalUsers.length === 0) return []
 
   const links = await forTenant(ctx).select(portalLink)
@@ -98,4 +103,28 @@ export async function listStaff(ctx: AuthContext): Promise<StaffRow[]> {
     .innerJoin(user, eq(user.id, member.userId))
     .where(eq(member.organizationId, ctx.tenantId))
   return rows.filter((r) => !isPortalRole(r.role)).map((r) => ({ ...r, banned: r.banned ?? false }))
+}
+
+export type PeopleTabCounts = {
+  students: number
+  parents: number
+  teachers: number
+  admins: number
+}
+
+// 四个 tab 链接旁边的计数徽章(镜像 Figma 的 roleCount)。只数"在用"的:学生看 status,
+// 家长/教师/管理员看 banned —— 与各 tab 默认的 status=active 筛选保持同一套口径,徽章数字和
+// 默认打开看到的行数永远一致,不会出现"徽章写 12,列表却只有 8 行"的错觉。
+export async function getPeopleTabCounts(ctx: AuthContext): Promise<PeopleTabCounts> {
+  const [students, portalUsers, staff] = await Promise.all([
+    listStudents(),
+    listPortalUsers(ctx, { kind: 'parent' }),
+    listStaff(ctx),
+  ])
+  return {
+    students: students.filter((s) => s.status !== 'archived').length,
+    parents: portalUsers.filter((u) => !u.banned).length,
+    teachers: staff.filter((s) => !isAdminRole(s.role) && !s.banned).length,
+    admins: staff.filter((s) => isAdminRole(s.role) && !s.banned).length,
+  }
 }

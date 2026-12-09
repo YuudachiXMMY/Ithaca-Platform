@@ -1,95 +1,87 @@
+import Link from 'next/link'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
 import { isSuperAdmin } from '@/auth/staff-authz'
 import { isAdminRole, roleLabel } from '@/auth/roles'
 import { listStaff } from './data'
-import StaffForm from './staff-form'
-import { StaffRoleControl, StaffActiveToggle } from './staff-controls'
-import ResetPasswordControl from './reset-password-control'
-import AccountInfoForm from './account-info-form'
-import AccountNotes from './account-notes'
-import type { CreateStaffInput } from '@/auth/staff'
+import { exportAdmins } from './staff-actions'
 import { formatDateTime } from '@/lib/format-datetime'
 import { Badge } from '@/components/ui/badge'
+import ExportButton from '@/components/ui/export-button'
+import PaginationNav from '@/components/ui/pagination-nav'
+import { PeopleFilterBar } from './people-filter-bar'
+import {
+  filterByQuery,
+  filterByActiveStatus,
+  paginateRows,
+  peopleQuery,
+  type PeopleFilters,
+} from './people-list'
 
-// 管理员 tab of /dashboard/users — owner/admin accounts. Visible to every org manager, but WRITE controls
-// render ONLY for a super admin — a regular admin sees admins strictly read-only (the "普通 admin 对 admin
-// 只读" requirement). The Server Action + core (assertCanManageRole) enforce the exact same rule, so a
-// hand-rolled request cannot bypass the hidden UI.
-export default async function AdminsTab() {
+// 管理员 tab of /dashboard/users — owner/admin accounts, 纯只读目录。
+//
+// M3.4：新建/改角色/停用/重置密码/备注/细颗粒权限全部搬到 /dashboard/users/access(仅超管
+// 可见)。这里不再区分"超管能写、普通 admin 只读"——因为现在谁都不能从这个 tab 写，写入入口
+// 只有一个，就是 Access 页，访问权限本身已经在那个页面做了超管门槛。
+export default async function AdminsTab({ filters }: { filters: PeopleFilters }) {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { member: ['create'] })
   const isSuper = isSuperAdmin(ctx)
   const staff = await listStaff(ctx)
-  const admins = staff.filter((s) => isAdminRole(s.role)) // owner / admin only
+  const allAdmins = staff.filter((s) => isAdminRole(s.role)) // owner / admin only
 
-  const assignable = ['admin', 'teacher', 'assistant'].map((r) => ({
-    value: r,
-    label: roleLabel(r),
-  }))
-  const createRoles: { value: CreateStaffInput['role']; label: string }[] = [
-    { value: 'admin', label: roleLabel('admin') },
-  ]
+  const matched = filterByQuery(allAdmins, filters.q, (s) => `${s.name} ${s.email}`)
+  const scoped = filterByActiveStatus(matched, filters.status, (s) => s.banned)
+  const { rows: admins, pagination } = paginateRows(scoped, filters.pageQuery)
+  const query = peopleQuery('admins', filters)
 
   return (
     <section className="flex flex-col gap-6">
-      {isSuper ? (
-        <StaffForm roleOptions={createRoles} />
-      ) : (
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-ink-subtle text-xs">
-          管理员账号仅超级管理员可创建 / 修改 / 停用；此处只读。
+          管理员账号的新建 / 改角色 / 停用 / 权限都在「访问权限」页完成，此处只读。
+          {isSuper && (
+            <Link
+              href="/dashboard/users/access"
+              className="text-brand ml-2 underline underline-offset-4"
+            >
+              前往访问权限 →
+            </Link>
+          )}
         </p>
-      )}
+        <ExportButton fetchRows={exportAdmins} label="导出 CSV" />
+      </div>
+      <PeopleFilterBar tab="admins" q={filters.q} status={filters.status} />
       <div className="flex flex-col gap-2">
         <h3 className="text-ink-muted text-sm font-medium tabular-nums">
-          管理员（{admins.length}）
+          管理员（{pagination.total}）
         </h3>
         <ul className="divide-line border-line divide-y rounded-md border">
           {admins.length === 0 && (
-            <li className="text-ink-subtle px-4 py-8 text-center text-sm">暂无管理员账号</li>
+            <li className="text-ink-subtle px-4 py-8 text-center text-sm">
+              {filters.q || filters.status !== 'active' ? '没有匹配的管理员账号' : '暂无管理员账号'}
+            </li>
           )}
-          {admins.map((s) => {
-            const isSelf = s.userId === ctx.userId
-            const isOwner = s.role
-              .split(',')
-              .map((r) => r.trim())
-              .includes('owner')
-            // Write controls: super admin only, and never on the owner row or on yourself — the last-owner
-            // guard (role/deactivate cores) and the self guards (setStaffRoleCore / deactivateStaffCore /
-            // resetUserPasswordCore all reject a self target) would reject those anyway, so hide them to
-            // keep UI == capability.
-            const showControls = isSuper && !isOwner && !isSelf
-            return (
-              <li
-                key={s.userId}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-              >
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">
-                    {s.name}{' '}
-                    <span className="text-ink-subtle text-xs font-normal">{roleLabel(s.role)}</span>{' '}
-                    {s.banned && <Badge tone="critical">已停用</Badge>}
-                  </span>
-                  <span className="text-ink-subtle font-mono text-xs">{s.email}</span>
-                  <span className="text-ink-subtle text-xs">
-                    创建于 {formatDateTime(s.createdAt)} · 最近修改 {formatDateTime(s.updatedAt)}
-                  </span>
-                </div>
-                {showControls && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <AccountInfoForm userId={s.userId} name={s.name} email={s.email} />
-                    <StaffRoleControl userId={s.userId} currentRole={s.role} options={assignable} />
-                    <StaffActiveToggle userId={s.userId} banned={s.banned} />
-                    <ResetPasswordControl targetUserId={s.userId} />
-                  </div>
-                )}
-                {showControls && (
-                  <AccountNotes target={{ kind: 'user', id: s.userId }} note={s.notes} />
-                )}
-              </li>
-            )
-          })}
+          {admins.map((s) => (
+            <li
+              key={s.userId}
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+            >
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">
+                  {s.name}{' '}
+                  <span className="text-ink-subtle text-xs font-normal">{roleLabel(s.role)}</span>{' '}
+                  {s.banned && <Badge tone="critical">已停用</Badge>}
+                </span>
+                <span className="text-ink-subtle font-mono text-xs">{s.email}</span>
+                <span className="text-ink-subtle text-xs">
+                  创建于 {formatDateTime(s.createdAt)} · 最近修改 {formatDateTime(s.updatedAt)}
+                </span>
+              </div>
+            </li>
+          ))}
         </ul>
+        <PaginationNav basePath="/dashboard/users" pagination={pagination} query={query} />
       </div>
     </section>
   )

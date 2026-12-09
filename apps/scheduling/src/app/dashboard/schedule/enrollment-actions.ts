@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { actorOwnsSection, actorOwnsStudent } from '@/auth/scope'
 import { forTenant, withTenantScope } from '@/db/tenant'
 import { enrollment, classSection } from '@/db/schema'
@@ -30,9 +31,17 @@ const enrollSchema = z.object({
 // within the actor's scope (created by them, or actively enrolled in a section they teach). Mirrors the
 // B31 fix on the grade write path, which is exactly the ownership relation this "minting" gate depends on.
 // The final student-denial message differs per verb (add vs remove), so it is a parameter.
+//
+// This is the SAME write surface courses/actions.ts gates with the M3 'courses' admin_capability
+// — an admin whose capability was revoked could otherwise keep
+// enrolling/unenrolling students through /dashboard/teach/[sectionId]'s roster tab (which only
+// checks the org-RBAC course:['update'] permission above, not the capability table) even though
+// /dashboard/courses itself was already closed to them. Teachers/assistants are unaffected:
+// requireAdminCapability no-ops for any non-admin role (isCapabilityGated).
 async function authorizeRosterMutation(input: z.input<typeof enrollSchema>, studentDenied: string) {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { course: ['update'] })
+  await requireAdminCapability(ctx, 'courses')
   const data = enrollSchema.parse(input)
 
   const section = await forTenant(ctx).findById(classSection, data.sectionId)

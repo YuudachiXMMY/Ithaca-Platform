@@ -2,16 +2,18 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { createStudent, updateStudent, archiveStudent, type Student } from './actions'
+import { updateStudent, archiveStudent, type Student } from './actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/field'
 
-export default function StudentForm({ student }: { student?: Student }) {
-  const isEdit = Boolean(student)
-  const [open, setOpen] = useState(!isEdit)
-  const [name, setName] = useState(student?.name ?? '')
-  const [parentWechat, setParentWechat] = useState(student?.parentWechat ?? '')
-  const [schoolGrade, setSchoolGrade] = useState(student?.schoolGrade ?? '')
+// "新建学生"整体搬进了统一的 Add Person 弹窗(person-form.tsx)，这个组件唯一的调用点
+// (students-tab.tsx)现在只传已有的 student 用于编辑——`student` 因此改为必填，原来的"新建"
+// 分支(isEdit=false)已经不可达，一并删除。
+export default function StudentForm({ student }: { student: Student }) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState(student.name)
+  const [parentWechat, setParentWechat] = useState(student.parentWechat ?? '')
+  const [schoolGrade, setSchoolGrade] = useState(student.schoolGrade ?? '')
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
@@ -20,25 +22,14 @@ export default function StudentForm({ student }: { student?: Student }) {
     setError(null)
     startTransition(async () => {
       try {
-        // B29: create/update 现在返回判别式 {ok,error}（不再抛业务/校验错误）——按 res.ok 分支。
-        if (isEdit && student) {
-          const res = await updateStudent(student.id, { name, parentWechat, schoolGrade })
-          if (!res.ok) {
-            setError(res.error)
-            return
-          }
-        } else {
-          const res = await createStudent({ name, parentWechat, schoolGrade })
-          if (!res.ok) {
-            setError(res.error)
-            return
-          }
-          setName('')
-          setParentWechat('')
-          setSchoolGrade('')
+        // B29: update 返回判别式 {ok,error}（不再抛业务/校验错误）——按 res.ok 分支。
+        const res = await updateStudent(student.id, { name, parentWechat, schoolGrade })
+        if (!res.ok) {
+          setError(res.error)
+          return
         }
         router.refresh()
-        if (isEdit) setOpen(false)
+        setOpen(false)
       } catch (e) {
         // requireAuthContext/requirePermission 等框架级错误仍会抛——兜底提示。
         setError(e instanceof Error ? e.message : '保存失败')
@@ -47,7 +38,6 @@ export default function StudentForm({ student }: { student?: Student }) {
   }
 
   function archive() {
-    if (!student) return
     setError(null)
     startTransition(async () => {
       try {
@@ -64,7 +54,7 @@ export default function StudentForm({ student }: { student?: Student }) {
     })
   }
 
-  if (isEdit && !open) {
+  if (!open) {
     return (
       <Button variant="secondary" onClick={() => setOpen(true)}>
         编辑
@@ -103,18 +93,14 @@ export default function StudentForm({ student }: { student?: Student }) {
       {error && <p className="text-critical text-xs">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>
-          {isEdit ? '保存' : '添加学生'}
+          保存
         </Button>
-        {isEdit && (
-          <>
-            <Button variant="secondary" disabled={pending} onClick={() => setOpen(false)}>
-              取消
-            </Button>
-            <Button variant="critical" disabled={pending} onClick={archive}>
-              归档
-            </Button>
-          </>
-        )}
+        <Button variant="secondary" disabled={pending} onClick={() => setOpen(false)}>
+          取消
+        </Button>
+        <Button variant="critical" disabled={pending} onClick={archive}>
+          归档
+        </Button>
       </div>
     </form>
   )

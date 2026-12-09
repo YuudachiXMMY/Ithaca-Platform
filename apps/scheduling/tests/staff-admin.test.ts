@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { eq, inArray, like, or } from 'drizzle-orm'
 import { db } from '@/db'
-import { organization, user, member, account, session } from '@/db/schema'
+import { adminDb } from '@/db/admin'
+import { organization, user, member, account, session, adminCapability } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 import {
   createStaffUserCore,
@@ -9,6 +10,7 @@ import {
   deactivateStaffCore,
   reactivateStaffCore,
 } from '@/auth/staff'
+import { listAdminCapabilities, DEFAULT_ADMIN_CAPABILITIES } from '@/auth/admin-capabilities'
 
 // Staff-account cores (/dashboard/users teachers/admins tabs), proven against a live DB — mirrors
 // portal-admin.test.ts. Covers: tiered create (admin can mint teacher, NOT admin; super can mint admin),
@@ -56,6 +58,9 @@ const cleanup = async () => {
   const ids = [...new Set(junk.map((u) => u.id))]
   if (ids.length) {
     await db.delete(session).where(inArray(session.userId, ids))
+    // admin_capability 带 tenant_id、受 RLS 约束 —— 普通 db(app_rt)没设 GUC 的裸删会无声匹配
+    // 0 行，清理必须走 adminDb(绕过 RLS，tests/ 的合法用法，见 src/db/admin.ts 顶部说明)。
+    await adminDb.delete(adminCapability).where(inArray(adminCapability.userId, ids))
     await db.delete(member).where(inArray(member.userId, ids))
     await db.delete(account).where(inArray(account.userId, ids))
     await db.delete(user).where(inArray(user.id, ids))
@@ -118,7 +123,7 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     expect(rows).toHaveLength(0) // refused BEFORE createUser → no orphan
   })
 
-  it('a super admin CAN mint an admin', async () => {
+  it('a super admin CAN mint an admin, and the new admin gets the default capability set', async () => {
     const r = await createStaffUserCore(superCtx(), {
       name: '管理员乙',
       email: 'admin_by_super@x.com',
@@ -128,6 +133,8 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     tracked.push(r.userId)
     const mems = await db.select().from(member).where(eq(member.userId, r.userId))
     expect(mems[0].role).toBe('admin')
+    const caps = await listAdminCapabilities(superCtx(), r.userId)
+    expect(new Set(caps)).toEqual(new Set(DEFAULT_ADMIN_CAPABILITIES))
   })
 
   it('refuses a colliding email (never silently reuses a staff login)', async () => {
@@ -164,6 +171,46 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     await setStaffRoleCore(superCtx(), t.userId, 'admin')
     mems = await db.select().from(member).where(eq(member.userId, t.userId))
     expect(mems[0].role).toBe('admin')
+    // M3: 提升为 admin 落地默认权限集合。
+    let caps = await listAdminCapabilities(superCtx(), t.userId)
+    expect(new Set(caps)).toEqual(new Set(DEFAULT_ADMIN_CAPABILITIES))
+
+    // 再降级回 teacher，权限行应该被清空(不是留着等下次提升时复用)。
+    await setStaffRoleCore(superCtx(), t.userId, 'teacher')
+    caps = await listAdminCapabilities(superCtx(), t.userId)
+    expect(caps).toEqual([])
+  })
+
+  // R3 review：owner→admin 这条转换，isAdminRole('owner') 和
+  // isAdminRole('admin') 都是 true，所以 setStaffRoleCore 的 wasAdmin/staysAdmin 分支都不触发——
+  // 这是故意的 no-op（owner 降级为 admin 不应该凭空获得一套默认权限集合，也不应该清空任何已有的
+  // admin_capability 行），但之前没有任何测试锚定这条行为，"一次改坏 isAdminRole 的实现细节"不会
+  // 被任何测试发现。这里用一个额外铸造的第二负责人（直接插库——setStaffRoleCore 本身拒绝把角色
+  // 改成 'owner'，只能靠初始化路径）来避开"不能降级唯一的负责人"的守卫。
+  it('setStaffRoleCore: owner→admin 是权限表的 no-op（不种默认值，也不清空既有行）', async () => {
+    const secondOwnerId = 'u_staff_second_owner'
+    tracked.push(secondOwnerId)
+    await db.insert(user).values({
+      id: secondOwnerId,
+      name: '第二负责人',
+      email: 'second_owner_staff@x.com',
+      emailVerified: true,
+    })
+    await db.insert(member).values({
+      id: 'm_staff_second_owner',
+      organizationId: org,
+      userId: secondOwnerId,
+      role: 'owner',
+      createdAt: new Date(),
+    })
+    const before = await listAdminCapabilities(superCtx(), secondOwnerId)
+    expect(before).toEqual([]) // owner 从不走 seed，起点应该是空
+
+    await setStaffRoleCore(superCtx(), secondOwnerId, 'admin')
+    const mems = await db.select().from(member).where(eq(member.userId, secondOwnerId))
+    expect(mems[0].role).toBe('admin')
+    const after = await listAdminCapabilities(superCtx(), secondOwnerId)
+    expect(after).toEqual([]) // 仍是空——no-op，不是"降级后自动拿到默认权限"
   })
 
   it('deactivateStaffCore bans the user AND revokes their live sessions', async () => {
@@ -212,5 +259,41 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     await expect(setStaffRoleCore(superCtx(), outsiderId, 'teacher')).rejects.toThrow(
       '不属于本机构',
     )
+  })
+
+  // M0.3: /dashboard/users 的家长 tab 复用这两个 core 给门户账号(parent/student)做启用/停用,
+  // 而不是另造一套 —— 因为它们对非管理员角色本来就只走 assertCanManageRole 的 member:create 分支
+  // (isAdminRole('parent') 为 false),没有 owner/last-owner 那层特殊逻辑。这条测试锁住"跨角色复用
+  // 是安全的"这个假设本身,而不是只信注释。
+  it('deactivateStaffCore/reactivateStaffCore 对门户角色(parent)同样生效', async () => {
+    const parentId = 'u_staff_portal_parent'
+    tracked.push(parentId)
+    await db.insert(user).values({
+      id: parentId,
+      name: '家长门户',
+      email: 'portal_parent_staff@x.com',
+      emailVerified: true,
+    })
+    await db.insert(member).values({
+      id: 'm_staff_portal_parent',
+      organizationId: org,
+      userId: parentId,
+      role: 'parent',
+      createdAt: new Date(),
+    })
+
+    await deactivateStaffCore(adminCtx(), parentId)
+    const [banned] = await db
+      .select({ banned: user.banned })
+      .from(user)
+      .where(eq(user.id, parentId))
+    expect(banned.banned).toBe(true)
+
+    await reactivateStaffCore(adminCtx(), parentId)
+    const [unbanned] = await db
+      .select({ banned: user.banned })
+      .from(user)
+      .where(eq(user.id, parentId))
+    expect(unbanned.banned).toBe(false)
   })
 })
