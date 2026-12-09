@@ -40,6 +40,7 @@ export async function createStaffUser(input: CreateStaffInput): Promise<CreateSt
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     const res = await createStaffUserCore(ctx, input)
     revalidatePath('/dashboard/users')
     return { ok: true, ...res }
@@ -54,6 +55,7 @@ export async function setStaffRole(targetUserId: string, newRole: string): Promi
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await setStaffRoleCore(ctx, targetUserId, newRole)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -68,6 +70,7 @@ export async function deactivateStaff(targetUserId: string): Promise<MutResult> 
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await deactivateStaffCore(ctx, targetUserId)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -89,6 +92,7 @@ export async function resetUserPassword(
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     const gate = consumeRateLimit(`reset-pw:${ctx.userId}`, RESET_PW_LIMIT)
     if (!gate.allowed) {
       return {
@@ -110,6 +114,7 @@ export async function reactivateStaff(targetUserId: string): Promise<MutResult> 
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await reactivateStaffCore(ctx, targetUserId)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -145,6 +150,9 @@ async function exportStaffRows(kind: 'teacher' | 'admin'): Promise<ExportResult>
     }
   } catch (e) {
     console.error('exportStaffRows failed', e)
+    // R3 review：同文件其余 action 都会把 AuthError 翻译成具体的中文拒绝文案，这里原来漏了，
+    // 无权限/未授予 exports 能力时用户看到的是笼统的"导出失败"而不是"无权导出"。
+    if (e instanceof AuthError) return { ok: false, error: '无权导出' }
     return { ok: false, error: '导出失败' }
   }
 }

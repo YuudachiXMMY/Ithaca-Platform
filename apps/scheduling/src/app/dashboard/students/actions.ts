@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
-import { requireAuthContext } from '@/auth/context'
+import { AuthError, requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
 import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { actorOwnsStudent, studentIdsForActor } from '@/auth/scope'
@@ -32,6 +32,7 @@ export type StudentResult = { ok: true; row: Student } | { ok: false; error: str
 export async function createStudent(input: CreateStudentInput): Promise<StudentResult> {
   const ctx = await requireAuthContext() // 1) verified principal + tenant (ignore any client orgId)
   requirePermission(ctx, { student: ['create'] }) // 2) RBAC guard at the top
+  await requireAdminCapability(ctx, 'people')
   const parsed = createStudentSchema.safeParse(input) // 3) validate + trim before persisting
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
   const [row] = await forTenant(ctx).insert(student, {
@@ -78,6 +79,7 @@ export type UpdateStudentInput = z.input<typeof updateStudentSchema>
 export async function updateStudent(id: string, input: UpdateStudentInput): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   // 工作流 E: a section-scoped teacher may only edit a student they teach.
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权修改该学生' }
   const parsed = updateStudentSchema.safeParse(input)
@@ -99,6 +101,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput): Prom
 export async function setStudentNotes(id: string, note: string): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权修改该学生' }
   const parsed = accountNoteSchema.safeParse(note)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -113,6 +116,7 @@ export async function setStudentNotes(id: string, note: string): Promise<Student
 export async function archiveStudent(id: string): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权归档该学生' }
   const [row] = await forTenant(ctx).update(student, id, { status: 'archived' })
   revalidatePath('/dashboard/users')
@@ -123,6 +127,7 @@ export async function archiveStudent(id: string): Promise<StudentResult> {
 export async function restoreStudent(id: string): Promise<StudentResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { student: ['update'] })
+  await requireAdminCapability(ctx, 'people')
   if (!(await actorOwnsStudent(ctx, id))) return { ok: false, error: '无权恢复该学生' }
   const [row] = await forTenant(ctx).update(student, id, { status: 'active' })
   revalidatePath('/dashboard/users')
@@ -150,6 +155,8 @@ export async function exportStudents(): Promise<ExportResult> {
     }
   } catch (e) {
     console.error('exportStudents failed', e)
+    // R3 review：无权限/未授予 exports 能力时应返回具体拒绝文案，不是笼统的"导出失败"。
+    if (e instanceof AuthError) return { ok: false, error: '无权导出' }
     return { ok: false, error: '导出失败' }
   }
 }

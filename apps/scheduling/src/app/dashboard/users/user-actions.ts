@@ -34,6 +34,7 @@ export type MutResult = { ok: true } | { ok: false; error: string }
 export async function createPortalUser(input: CreatePortalUserInput): Promise<CreateUserResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { member: ['create'] })
+  await requireAdminCapability(ctx, 'people')
   try {
     const res = await createPortalUserCore(ctx, input)
     revalidatePath('/dashboard/users')
@@ -49,6 +50,7 @@ export async function createPortalUser(input: CreatePortalUserInput): Promise<Cr
 export async function linkPortalUser(input: LinkPortalUserInput): Promise<MutResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { member: ['create'] })
+  await requireAdminCapability(ctx, 'people')
   try {
     await linkPortalUserCore(ctx, input)
     revalidatePath('/dashboard/users')
@@ -62,6 +64,7 @@ export async function linkPortalUser(input: LinkPortalUserInput): Promise<MutRes
 export async function unlinkPortalUser(userId: string, studentId: string): Promise<MutResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { member: ['delete'] })
+  await requireAdminCapability(ctx, 'people')
   try {
     await unlinkPortalUserCore(ctx, userId, studentId)
     revalidatePath('/dashboard/users')
@@ -83,6 +86,7 @@ export async function updateUserInfo(
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await updateUserInfoCore(ctx, targetUserId, input)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -102,6 +106,7 @@ export async function setUserNote(targetUserId: string, note: string): Promise<M
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await setUserNoteCore(ctx, targetUserId, note)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -120,6 +125,7 @@ export async function deactivatePortalUser(targetUserId: string): Promise<MutRes
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await deactivateStaffCore(ctx, targetUserId)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -134,6 +140,7 @@ export async function reactivatePortalUser(targetUserId: string): Promise<MutRes
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { member: ['create'] })
+    await requireAdminCapability(ctx, 'people')
     await reactivateStaffCore(ctx, targetUserId)
     revalidatePath('/dashboard/users')
     return { ok: true }
@@ -167,6 +174,9 @@ export async function exportParents(): Promise<ExportResult> {
     }
   } catch (e) {
     console.error('exportParents failed', e)
+    // R3 review：与 exportStudents/exportStaffRows 同一个漏洞，顺手一起修——无权限时应返回
+    // "无权导出"，不是笼统的"导出失败"。
+    if (e instanceof AuthError) return { ok: false, error: '无权导出' }
     return { ok: false, error: '导出失败' }
   }
 }
