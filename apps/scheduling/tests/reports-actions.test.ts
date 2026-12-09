@@ -4,11 +4,12 @@ import { db } from '@/db/admin'
 import { adminCapability } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 
-// orch-review PR#41: reports/actions.ts (createReportDraft/updateReportNarrative/approveReport)
-// had ZERO tests before f47abec wired the M3 'reports' admin_capability checkpoint in — nobody
-// had verified an admin actually gets rejected when the capability is missing. requireAdminCapability
-// sits OUTSIDE each function's try block here (same placement as the requirePermission check right
-// above it), so a denial REJECTS the promise rather than resolving {ok:false}.
+// reports/actions.ts (createReportDraft/updateReportNarrative/approveReport) wires the M3
+// 'reports' admin_capability checkpoint. requireAdminCapability sits OUTSIDE each function's try
+// block here (same placement as the requirePermission check right above it), so a denial REJECTS
+// the promise rather than resolving {ok:false}. Each denial case is paired with a grant case for
+// the SAME function — a copy-pasted checkpoint with the wrong capability string would still pass
+// the denial test, so only the matching grant test can catch it.
 
 const { requireAuthContext } = vi.hoisted(() => ({ requireAuthContext: vi.fn() }))
 vi.mock('@/auth/context', async (importActual) => ({
@@ -97,14 +98,34 @@ describe('reports/actions — M3 reports capability gate', () => {
     expect(core.updateReportNarrativeCore).not.toHaveBeenCalled()
   })
 
+  it('updateReportNarrative：授予 reports 能力后放行', async () => {
+    await grantCapability()
+    const res = await updateReportNarrative({ id: 'r1', narrative: '文本' })
+    expect(res).toEqual({ ok: true, report: { id: 'r1' } })
+    expect(core.updateReportNarrativeCore).toHaveBeenCalledTimes(1)
+  })
+
   it('approveReport：缺 reports 能力的 admin 被拒绝（throws）', async () => {
     await expect(approveReport('r1')).rejects.toThrow('FORBIDDEN')
     expect(core.approveReportCore).not.toHaveBeenCalled()
   })
 
+  it('approveReport：授予 reports 能力后放行', async () => {
+    await grantCapability()
+    const res = await approveReport('r1')
+    expect(res).toEqual({ ok: true, report: { id: 'r1' } })
+    expect(core.approveReportCore).toHaveBeenCalledTimes(1)
+  })
+
   it('owner 不受 M3 能力体系约束', async () => {
     requireAuthContext.mockResolvedValue(ownerCtx)
     const res = await approveReport('r1')
+    expect(res).toEqual({ ok: true, report: { id: 'r1' } })
+  })
+
+  it('owner 不受 M3 能力体系约束 —— updateReportNarrative 同样不受影响', async () => {
+    requireAuthContext.mockResolvedValue(ownerCtx)
+    const res = await updateReportNarrative({ id: 'r1', narrative: '文本' })
     expect(res).toEqual({ ok: true, report: { id: 'r1' } })
   })
 })

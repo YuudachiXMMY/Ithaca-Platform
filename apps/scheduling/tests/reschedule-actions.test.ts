@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { db } from '@/db/admin'
 import {
   course,
@@ -15,12 +15,11 @@ import {
 import { requireAuthContext, type AuthContext } from '@/auth/context'
 import { seedOrg, unseedOrg } from './helpers/seed-org'
 
-// orch-review PR#41 C2: the 'schedule' admin_capability's own label says "查看排课并审批调课
-// 申请" (view schedule AND approve reschedule requests), but f47abec only wired the checkpoint
-// into courses/schedule/reports — this parallel approval surface kept relying on org-RBAC
-// rescheduleRequest:['approve'/'reject'] alone, so revoking 'schedule' from an admin had zero
-// effect here. These tests pin the fix at the Server Action wrapper (not reschedule-core, which
-// intentionally stays capability-agnostic — core is also called by teacher/owner paths).
+// 'schedule' admin_capability 的标签写的是"查看排课并审批调课申请"，但最初接入 M3 检查点时只
+// 覆盖了 courses/schedule/reports 三个页面的写操作，这条审批的平行路径此前只依赖组织 RBAC 的
+// rescheduleRequest:['approve'/'reject']——收回 admin 的 'schedule' 能力对这里毫无影响。这些
+// 测试把修复钉在 Server Action 包装层(不是 reschedule-core，它故意保持与能力无关——core 同时
+// 被 teacher/owner 路径调用)。
 
 vi.mock('@/auth/context', async (importActual) => ({
   ...(await importActual<typeof import('@/auth/context')>()),
@@ -65,8 +64,7 @@ const cleanup = async () => {
   await db.delete(course).where(eq(course.tenantId, org))
   await db.delete(adminCapability).where(eq(adminCapability.tenantId, org))
   await db.delete(member).where(eq(member.organizationId, org))
-  await db.delete(user).where(eq(user.id, ownerId))
-  await db.delete(user).where(eq(user.id, adminId))
+  await db.delete(user).where(inArray(user.id, [ownerId, adminId]))
   await unseedOrg(org)
 }
 
@@ -122,10 +120,9 @@ describe('approveRescheduleRequest / rejectRescheduleRequest — M3 schedule cap
   afterAll(cleanup)
 
   it('拒绝缺 schedule 能力的 admin 批准调课 —— 修复前这条路径完全不查 admin_capability', async () => {
-    // requireAdminCapability sits outside the try block here, mirroring how the pre-existing
-    // requirePermission check in this exact function already behaves on denial (throws past the
-    // function rather than resolving {ok:false}) — this file's established contract, not something
-    // this fix changes.
+    // requireAdminCapability 放在这个函数的 try 外面，和同一函数里既有的 requirePermission
+    // 检查拒绝时的行为一致(直接抛过函数、而不是 resolve {ok:false})——这是这个文件本来的
+    // 约定，不是这次修复引入的新行为。
     asActor(adminCtx)
     await expect(approveRescheduleRequest(reqId)).rejects.toThrow('FORBIDDEN')
     const [row] = await db.select().from(rescheduleRequest).where(eq(rescheduleRequest.id, reqId))
@@ -151,9 +148,27 @@ describe('approveRescheduleRequest / rejectRescheduleRequest — M3 schedule cap
     expect(res.ok).toBe(true)
   })
 
+  it('授予 schedule 能力后,admin 拒绝调课恢复正常', async () => {
+    await db.insert(adminCapability).values({
+      id: 'cap_ra_admin_schedule',
+      tenantId: org,
+      userId: adminId,
+      capability: 'schedule',
+    })
+    asActor(adminCtx)
+    const res = await rejectRescheduleRequest(reqId)
+    expect(res.ok).toBe(true)
+  })
+
   it('owner 不受 M3 能力体系约束 —— 批准/拒绝不应被这次修复误伤', async () => {
     asActor(ownerCtx)
     const res = await approveRescheduleRequest(reqId)
+    expect(res.ok).toBe(true)
+  })
+
+  it('owner 不受 M3 能力体系约束 —— 拒绝调课同样不受影响', async () => {
+    asActor(ownerCtx)
+    const res = await rejectRescheduleRequest(reqId)
     expect(res.ok).toBe(true)
   })
 })

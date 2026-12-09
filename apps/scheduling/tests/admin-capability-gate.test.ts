@@ -10,7 +10,11 @@ import type { AuthContext } from '@/auth/context'
 const { notFound } = vi.hoisted(() => ({ notFound: vi.fn() }))
 vi.mock('next/navigation', () => ({ notFound }))
 
-import { requireAdminCapabilityPage, requireAdminCapability } from '@/auth/admin-capability-gate'
+import {
+  requireAdminCapabilityPage,
+  requireAdminCapability,
+  canAdminCapability,
+} from '@/auth/admin-capability-gate'
 import { setAdminCapabilities } from '@/auth/admin-capabilities'
 import { AuthError } from '@/auth/context'
 
@@ -115,5 +119,33 @@ describe('admin-capability-gate (DB integration)', () => {
       AuthError,
     )
     expect(notFound).not.toHaveBeenCalled()
+  })
+
+  // canAdminCapability 是 requireAdminCapability 的布尔镜像（共享同一个 isCapabilityGated
+  // 短路 + hasAdminCapability 查询），给 UI 渲染层用，不抛错也不调 notFound。
+  describe('canAdminCapability', () => {
+    it('owner 永远返回 true，不查权限表', async () => {
+      await expect(canAdminCapability(ctxFor(ownerId, 'owner'), 'courses')).resolves.toBe(true)
+    })
+
+    it('平台超管永远返回 true', async () => {
+      await expect(
+        canAdminCapability(ctxFor(adminId, 'admin', true), 'courses'),
+      ).resolves.toBe(true)
+    })
+
+    it('teacher/assistant 不受这张表约束，永远返回 true', async () => {
+      await expect(canAdminCapability(ctxFor(teacherId, 'teacher'), 'courses')).resolves.toBe(
+        true,
+      )
+      await expect(
+        canAdminCapability(ctxFor('u_cap_gate_assistant_unused', 'assistant'), 'courses'),
+      ).resolves.toBe(true)
+    })
+
+    it('常规 admin：持有的能力返回 true，缺失的能力返回 false（不抛错）', async () => {
+      await expect(canAdminCapability(ctxFor(adminId, 'admin'), 'people')).resolves.toBe(true)
+      await expect(canAdminCapability(ctxFor(adminId, 'admin'), 'courses')).resolves.toBe(false)
+    })
   })
 })

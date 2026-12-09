@@ -35,10 +35,11 @@ export async function requireAdminCapability(
   if (!(await hasAdminCapability(ctx, ctx.userId, capability))) throw new AuthError('FORBIDDEN')
 }
 
-// orch-review PR#41 C1：纯布尔查询，给"同一块 UI 里既要渲染又要写"的场景用——比如班级名单
-// 组件要在渲染阶段就知道是否该显示只读态，而不是等用户点了按钮才用 requireAdminCapability
-// 抛错。不要在这里再查一次 org RBAC：调用方已经在查 can()/requirePermission，这里只补
-// M3 那一层细颗粒权限。
+// 纯布尔查询，给"同一块 UI 里既要渲染又要写"的场景用——比如班级名单组件要在渲染阶段就知道
+// 是否该显示只读态，而不是等用户点了按钮才用 requireAdminCapability 抛错。不要在这里再查
+// 一次 org RBAC：调用方已经在查 can()/requirePermission，这里只补 M3 那一层细颗粒权限。
+// 与 requireAdminCapability 共享同一个 isCapabilityGated 短路和 hasAdminCapability 查询，
+// 两者不会出现逻辑分歧，唯一差异是放行/拒绝的呈现方式。
 export async function canAdminCapability(
   ctx: AuthContext,
   capability: AdminCapability,

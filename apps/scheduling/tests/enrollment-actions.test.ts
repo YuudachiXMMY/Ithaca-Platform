@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, inArray } from 'drizzle-orm'
 import { db } from '@/db/admin'
 import {
   course,
@@ -14,7 +14,7 @@ import { forTenant } from '@/db/tenant'
 import { requireAuthContext, type AuthContext } from '@/auth/context'
 import { seedOrg, unseedOrg } from './helpers/seed-org'
 
-// orch-review PR#41 C1: enrollStudent/unenrollStudent are the roster-mutation surface embedded in
+// enrollStudent/unenrollStudent are the roster-mutation surface embedded in
 // /dashboard/teach/[sectionId] (StudentsPanel renders SectionRoster there), which an admin reaches
 // even after the M3 'courses' admin_capability is revoked and /dashboard/courses itself 404s for
 // them. Before this fix, authorizeRosterMutation only checked the org-RBAC course:['update']
@@ -60,9 +60,7 @@ const cleanup = async () => {
   await db.delete(student).where(eq(student.tenantId, org))
   await db.delete(adminCapability).where(eq(adminCapability.tenantId, org))
   await db.delete(member).where(eq(member.organizationId, org))
-  await db.delete(user).where(eq(user.id, ownerId))
-  await db.delete(user).where(eq(user.id, teacherId))
-  await db.delete(user).where(eq(user.id, adminId))
+  await db.delete(user).where(inArray(user.id, [ownerId, teacherId, adminId]))
   await unseedOrg(org)
 }
 

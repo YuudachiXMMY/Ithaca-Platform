@@ -5,13 +5,15 @@ import { adminCapability, course, student } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 import { seedOrg, unseedOrg } from './helpers/seed-org'
 
-// orch-review PR#41: the remaining M3 write-action checkpoints in courses/actions.ts,
-// schedule/actions.ts and students/actions.ts (createCourse/createLessonAction/createStudent/
-// exportStudents) had no "admin without the capability" test anywhere in the suite — only
-// archiveSection/restoreSection (tests/section-archive.test.ts) were pinned. This file rounds
-// out that coverage with one representative write + the students export per file, without
-// re-testing every one of the ~27 call sites individually (those share the exact same
-// requireAdminCapability call already proven correct by admin-capability-gate.test.ts).
+// The M3 write-action checkpoints in courses/actions.ts, schedule/actions.ts and
+// students/actions.ts (createCourse/createLessonAction/createStudent/exportStudents) had no
+// "admin without the capability" test anywhere in the suite — only archiveSection/restoreSection
+// (tests/section-archive.test.ts) were pinned. This file rounds out that coverage with one
+// representative write + the students export per file. This is a deliberate sampling strategy,
+// not exhaustive coverage: courses/schedule/students 三个文件里还有多个调用点共享同一个
+// requireAdminCapability 调用，没有逐一单独锚定——它们都调用同一个已经被
+// admin-capability-gate.test.ts 充分测试过的函数，这里只验证"这一类检查点接进 Server Action
+// 之后确实生效"，不是在重新测 requireAdminCapability 本身。
 
 const { requireAuthContext } = vi.hoisted(() => ({ requireAuthContext: vi.fn() }))
 vi.mock('@/auth/context', async (importActual) => ({
@@ -78,6 +80,8 @@ describe('courses/actions — createCourse M3 courses capability gate', () => {
     await grant('courses')
     const res = await createCourse({ title: '新课程' })
     expect(res.ok).toBe(true)
+    const rows = await db.select().from(course).where(eq(course.tenantId, org))
+    expect(rows).toHaveLength(1)
   })
 
   it('owner 不受约束', async () => {
@@ -88,24 +92,26 @@ describe('courses/actions — createCourse M3 courses capability gate', () => {
 })
 
 describe('schedule/actions — createLessonAction M3 schedule capability gate', () => {
+  const lessonInput = {
+    sectionId: 's1',
+    startAt: new Date(Date.now() + 86_400_000).toISOString(),
+    endAt: new Date(Date.now() + 90_000_000).toISOString(),
+  }
+
   it('缺 schedule 能力的 admin 被拒绝，scheduleLessonCore 从不被调用', async () => {
-    await expect(
-      createLessonAction({
-        sectionId: 's1',
-        startAt: new Date(Date.now() + 86_400_000).toISOString(),
-        endAt: new Date(Date.now() + 90_000_000).toISOString(),
-      }),
-    ).rejects.toThrow('FORBIDDEN')
+    await expect(createLessonAction(lessonInput)).rejects.toThrow('FORBIDDEN')
     expect(scheduleLessonCore).not.toHaveBeenCalled()
   })
 
   it('授予 schedule 能力后放行', async () => {
     await grant('schedule')
-    const res = await createLessonAction({
-      sectionId: 's1',
-      startAt: new Date(Date.now() + 86_400_000).toISOString(),
-      endAt: new Date(Date.now() + 90_000_000).toISOString(),
-    })
+    const res = await createLessonAction(lessonInput)
+    expect(res).toEqual({ ok: true, lesson: { id: 'l1' } })
+  })
+
+  it('owner 不受约束', async () => {
+    requireAuthContext.mockResolvedValue(ownerCtx)
+    const res = await createLessonAction(lessonInput)
     expect(res).toEqual({ ok: true, lesson: { id: 'l1' } })
   })
 })
@@ -121,6 +127,14 @@ describe('students/actions — createStudent / exportStudents M3 capability gate
     await grant('people')
     const res = await createStudent({ name: '学生甲' })
     expect(res.ok).toBe(true)
+    const rows = await db.select().from(student).where(eq(student.tenantId, org))
+    expect(rows).toHaveLength(1)
+  })
+
+  it('createStudent：owner 不受约束', async () => {
+    requireAuthContext.mockResolvedValue(ownerCtx)
+    const res = await createStudent({ name: '学生甲' })
+    expect(res.ok).toBe(true)
   })
 
   it('exportStudents：缺 exports 能力的 admin 被拒绝，返回具体文案', async () => {
@@ -130,6 +144,12 @@ describe('students/actions — createStudent / exportStudents M3 capability gate
 
   it('exportStudents：授予 exports 能力后放行', async () => {
     await grant('exports')
+    const res = await exportStudents()
+    expect(res.ok).toBe(true)
+  })
+
+  it('exportStudents：owner 不受约束', async () => {
+    requireAuthContext.mockResolvedValue(ownerCtx)
     const res = await exportStudents()
     expect(res.ok).toBe(true)
   })
