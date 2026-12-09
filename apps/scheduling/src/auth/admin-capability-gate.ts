@@ -34,3 +34,15 @@ export async function requireAdminCapability(
   if (!isCapabilityGated(ctx)) return
   if (!(await hasAdminCapability(ctx, ctx.userId, capability))) throw new AuthError('FORBIDDEN')
 }
+
+// orch-review PR#41 C1：纯布尔查询，给"同一块 UI 里既要渲染又要写"的场景用——比如班级名单
+// 组件要在渲染阶段就知道是否该显示只读态，而不是等用户点了按钮才用 requireAdminCapability
+// 抛错。不要在这里再查一次 org RBAC：调用方已经在查 can()/requirePermission，这里只补
+// M3 那一层细颗粒权限。
+export async function canAdminCapability(
+  ctx: AuthContext,
+  capability: AdminCapability,
+): Promise<boolean> {
+  if (!isCapabilityGated(ctx)) return true
+  return hasAdminCapability(ctx, ctx.userId, capability)
+}
