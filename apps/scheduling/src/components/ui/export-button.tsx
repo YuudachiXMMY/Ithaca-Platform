@@ -41,7 +41,9 @@ export default function ExportButton({
           return
         }
         downloadCsv(res.filename, res.headers, res.rows)
-      } catch {
+      } catch (e) {
+        // orch-review PR#41: 原来这里是空 catch，丢掉了真实异常——排查只能靠用户复现。
+        console.error('ExportButton: fetchRows/downloadCsv failed', e)
         setError('导出失败，请稍后重试')
       }
     })

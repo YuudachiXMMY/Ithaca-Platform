@@ -113,18 +113,22 @@ export async function createStaffUserCore(
   //
   // R3 review：这一步没法和上面的 auth.api.addMember 包进同一个 Postgres 事务——Better Auth
   // 的 API 调用管自己的连接，不接受外部 tx。失败时账号已经真实创建成功(只是默认权限集合没
-  // 落地)，不应该让整个创建报错；这是 fail-closed 的中间态(admin 角色但零 capability，
-  // isCapabilityGated 对此一律拒绝而不是放行)，可以在 Access 页手动补授权恢复，所以只结构化
-  // 记日志，不让这个账号创建流程因此失败。
+  // 落地，或只落地了一部分——setAdminCapabilities 内部是逐条 insert 的循环，中途失败不会回滚
+  // 已经成功的那几条)，不应该让整个创建报错；无论是零条还是落了一两条，都仍是 fail-closed 的
+  // 中间态(isCapabilityGated 对"缺这项能力"一律拒绝而不是放行，不会多给)，可以在 Access 页
+  // 手动补授权恢复，所以只结构化记日志，不让这个账号创建流程因此失败。
   if (isAdminRole(data.role)) {
     try {
       await seedDefaultAdminCapabilities(ctx, userId)
     } catch (e) {
-      console.error('createStaffUserCore: seedDefaultAdminCapabilities failed after user creation succeeded', {
-        userId,
-        tenantId: ctx.tenantId,
-        error: e,
-      })
+      console.error(
+        'createStaffUserCore: seedDefaultAdminCapabilities failed after user creation succeeded',
+        {
+          userId,
+          tenantId: ctx.tenantId,
+          error: e,
+        },
+      )
     }
   }
   return { userId }

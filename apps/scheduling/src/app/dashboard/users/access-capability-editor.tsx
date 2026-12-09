@@ -68,7 +68,16 @@ export function AccessCapabilityEditor({
               onChange={() => toggle(cap)}
             />
             <span>
-              <strong className="block font-medium">{ADMIN_CAPABILITY_LABELS[cap].title}</strong>
+              <strong className="block font-medium">
+                {ADMIN_CAPABILITY_LABELS[cap].title}
+                {cap === 'website' && (
+                  // orch-review PR#41: /dashboard/site 故意只认 ctx.isPlatformAdmin(跨租户超管
+                  // 专属控制台,接进 admin_capability 反而是安全问题),这项勾选目前没有任何代码
+                  // 读它。不去掉这个选项(对齐 Figma 原型),但要让超管知道勾了也不会生效，
+                  // 不能让他们以为已经授权。
+                  <span className="text-ink-subtle ml-1 font-normal">(暂未生效)</span>
+                )}
+              </strong>
               <span className="text-ink-subtle mt-0.5 block text-xs">
                 {ADMIN_CAPABILITY_LABELS[cap].description}
               </span>
