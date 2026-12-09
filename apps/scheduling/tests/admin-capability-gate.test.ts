@@ -87,9 +87,19 @@ describe('admin-capability-gate (DB integration)', () => {
     expect(notFound).not.toHaveBeenCalled()
   })
 
-  it('teacher/assistant 完全不受这张表约束（即使没有任何授权行）', async () => {
+  it('teacher 完全不受这张表约束（即使没有任何授权行）', async () => {
     await requireAdminCapabilityPage(ctxFor(teacherId, 'teacher'), 'courses')
     expect(notFound).not.toHaveBeenCalled()
+  })
+
+  // R3 review：assistant 和 teacher 共享同一条 isAdminRole() 判断分支（不是硬编码角色名），
+  // 之前的覆盖只验证了 teacher 一侧，补上 assistant 侧让这条矩阵真正齐五种角色。
+  it('assistant 完全不受这张表约束（即使没有任何授权行）', async () => {
+    await requireAdminCapabilityPage(ctxFor('u_cap_gate_assistant_unused', 'assistant'), 'courses')
+    expect(notFound).not.toHaveBeenCalled()
+    await expect(
+      requireAdminCapability(ctxFor('u_cap_gate_assistant_unused', 'assistant'), 'courses'),
+    ).resolves.toBeUndefined()
   })
 
   it('常规 admin：持有的能力放行，缺失的能力被拦（页面用 notFound）', async () => {

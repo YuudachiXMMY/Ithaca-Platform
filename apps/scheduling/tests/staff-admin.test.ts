@@ -181,6 +181,38 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     expect(caps).toEqual([])
   })
 
+  // R3 review (orch-review PR#41)：owner→admin 这条转换，isAdminRole('owner') 和
+  // isAdminRole('admin') 都是 true，所以 setStaffRoleCore 的 wasAdmin/staysAdmin 分支都不触发——
+  // 这是故意的 no-op（owner 降级为 admin 不应该凭空获得一套默认权限集合，也不应该清空任何已有的
+  // admin_capability 行），但之前没有任何测试锚定这条行为，"一次改坏 isAdminRole 的实现细节"不会
+  // 被任何测试发现。这里用一个额外铸造的第二负责人（直接插库——setStaffRoleCore 本身拒绝把角色
+  // 改成 'owner'，只能靠初始化路径）来避开"不能降级唯一的负责人"的守卫。
+  it('setStaffRoleCore: owner→admin 是权限表的 no-op（不种默认值，也不清空既有行）', async () => {
+    const secondOwnerId = 'u_staff_second_owner'
+    tracked.push(secondOwnerId)
+    await db.insert(user).values({
+      id: secondOwnerId,
+      name: '第二负责人',
+      email: 'second_owner_staff@x.com',
+      emailVerified: true,
+    })
+    await db.insert(member).values({
+      id: 'm_staff_second_owner',
+      organizationId: org,
+      userId: secondOwnerId,
+      role: 'owner',
+      createdAt: new Date(),
+    })
+    const before = await listAdminCapabilities(superCtx(), secondOwnerId)
+    expect(before).toEqual([]) // owner 从不走 seed，起点应该是空
+
+    await setStaffRoleCore(superCtx(), secondOwnerId, 'admin')
+    const mems = await db.select().from(member).where(eq(member.userId, secondOwnerId))
+    expect(mems[0].role).toBe('admin')
+    const after = await listAdminCapabilities(superCtx(), secondOwnerId)
+    expect(after).toEqual([]) // 仍是空——no-op，不是"降级后自动拿到默认权限"
+  })
+
   it('deactivateStaffCore bans the user AND revokes their live sessions', async () => {
     const t = await createStaffUserCore(adminCtx(), {
       name: '待停用教师',
