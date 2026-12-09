@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '../fixtures/test'
+import { E2E_ACCOUNTS } from '../fixtures/seed-constants'
 
 // 用户管理 (/dashboard/users) — owner storageState → member:create, so all four management tabs show
 // (owner also passes the admin+ page gate). Every test is self-contained: it creates its own uniquely-named
@@ -55,6 +56,23 @@ test.describe('用户管理', () => {
     await expect(page.getByText(/已新建账号！登录邮箱：/)).toBeVisible()
     // The new account surfaces in the 门户账号 list (router.refresh re-fetches).
     await expect(accountRow(page, name)).toBeVisible()
+  })
+
+  // orch-review PR#41: 统一弹窗(person-form.tsx)上线时丢了 PR#32 的"账号复用"警告分支——
+  // 不管 createPortalUser 返回的 created 是不是 false，都说"已新建"。这里用 e2e 种子里已存在
+  // 于本机构的家长邮箱触发 created:false 路径，锁定警告文案确实渲染、且不再误导为"已新建"。
+  test('家长 Tab 用已存在于本机构的邮箱新建 —— 提示账号复用而非"已新建"', async ({ page }) => {
+    const name = `E2E临时-复用家长-${Date.now()}`
+    await page.goto('/dashboard/users?tab=parents')
+    await page.getByRole('button', { name: '添加人员' }).click()
+    await page.getByPlaceholder('姓名', { exact: true }).fill(name)
+    await page.getByPlaceholder('登录邮箱（选填，留空自动生成）').fill(E2E_ACCOUNTS.parent.email)
+    await page.getByPlaceholder('密码（至少 12 位）').fill('E2ePortalPw1')
+    await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByRole('button', { name: '确认添加' }).click()
+
+    await expect(page.getByText('未新建、密码未修改')).toBeVisible()
+    await expect(page.getByText(/已新建账号！登录邮箱：/)).toHaveCount(0)
   })
 
   test('把已有学生关联到家长账号，再解绑', async ({ page }) => {

@@ -54,6 +54,11 @@ export default function PersonForm({
   const [password, setPassword] = useState('')
   const [sectionIds, setSectionIds] = useState<string[]>([])
   const [doneEmail, setDoneEmail] = useState<string | null>(null)
+  // orch-review PR#41: createPortalUser 的 created=false 表示命中了机构内已存在的邮箱——幂等
+  //复用该账号、表单里填的新密码被忽略。被这次统一弹窗替换掉的旧 user-form.tsx 对此有专门的
+  // 警告文案(PR#32 的 MEDIUM 修复);统一弹窗当时整段漏掉了，不管是否真的新建都说"已新建"，
+  // 会让运营把一个从未生效的密码转交家长。只有 parent 分支会用到，其它角色恒为 true。
+  const [doneCreated, setDoneCreated] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
@@ -67,6 +72,7 @@ export default function PersonForm({
     setSectionIds([])
     setStep('details')
     setDoneEmail(null)
+    setDoneCreated(true)
     setOpen(false)
   }
 
@@ -120,6 +126,7 @@ export default function PersonForm({
         }
         router.refresh()
         setDoneEmail(res.email)
+        setDoneCreated(res.created)
         setStep('done')
         return
       }
@@ -296,10 +303,20 @@ export default function PersonForm({
 
       {step === 'done' && (
         <div className="flex flex-col gap-3">
-          <p aria-live="polite" className="text-success text-sm">
-            已新建账号！登录邮箱：<span className="font-mono">{doneEmail}</span>
-            （请连同密码转交{role === 'parent' ? '家长' : '本人'}）
-          </p>
+          {doneCreated ? (
+            <p aria-live="polite" className="text-success text-sm">
+              已新建账号！登录邮箱：<span className="font-mono">{doneEmail}</span>
+              （请连同密码转交{role === 'parent' ? '家长' : '本人'}）
+            </p>
+          ) : (
+            // PR#32 MEDIUM fix（统一弹窗曾丢失这个分支）：这个邮箱已是本机构的现有账号，没有新建，
+            // 刚填的密码被忽略——绝不能说"已新建"或暗示密码已生效。
+            <p aria-live="polite" className="text-warning text-sm">
+              该邮箱已是本机构账号，<span className="font-medium">未新建、密码未修改</span>
+              。登录邮箱：<span className="font-mono">{doneEmail}</span>
+              ；如需关联到学生，请用家长列表里的「关联学生…」。
+            </p>
+          )}
           <Button variant="secondary" className="self-start" onClick={resetAndClose}>
             完成
           </Button>
