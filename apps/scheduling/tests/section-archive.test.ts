@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { db } from '@/db/admin'
-import { course, classSection, user, member } from '@/db/schema'
+import { course, classSection, user, member, adminCapability } from '@/db/schema'
 import { forTenant } from '@/db/tenant'
 import { requireAuthContext, type AuthContext } from '@/auth/context'
 import { seedOrg, unseedOrg } from './helpers/seed-org'
@@ -40,13 +40,19 @@ const teacherACtx = ctxFor(teacherA)
 const teacherBCtx = ctxFor(teacherB)
 // 多教师改造: archive/restore requires course:update, which only owner/admin hold. An admin is also a
 // whole-tenant actor (isWholeTenantActor is role-based), so it owns every section in the tenant.
-const adminCtx = ctxFor('u_sec_arch_admin', 'admin')
+// R3 review (orch-review PR#41)：archive/restore 现在还叠了一层 admin_capability 的 'courses' 检查
+// （isCapabilityGated 对非 owner/非超管的 admin 生效），'courses' 不在 DEFAULT_ADMIN_CAPABILITIES
+// 里，所以这个 fixture 必须显式授予，否则测的就不是这个文件本来要测的"owner/admin 持有
+// course:update"这件事，而是被无关的 capability 缺失挡住。
+const adminId = 'u_sec_arch_admin'
+const adminCtx = ctxFor(adminId, 'admin')
 
 let sectionA: string
 
 const cleanup = async () => {
   await db.delete(classSection).where(eq(classSection.tenantId, org))
   await db.delete(course).where(eq(course.tenantId, org))
+  await db.delete(adminCapability).where(eq(adminCapability.tenantId, org))
   await db.delete(member).where(eq(member.organizationId, org))
   await db.delete(user).where(eq(user.id, teacherA))
   await db.delete(user).where(eq(user.id, teacherB))
@@ -66,6 +72,12 @@ describe('archiveSection / restoreSection', () => {
       { id: 'm_sa_a', organizationId: org, userId: teacherA, role: 'teacher', createdAt: now },
       { id: 'm_sa_b', organizationId: org, userId: teacherB, role: 'teacher', createdAt: now },
     ])
+    await db.insert(adminCapability).values({
+      id: 'cap_sa_admin_courses',
+      tenantId: org,
+      userId: adminId,
+      capability: 'courses',
+    })
     const [c] = (await forTenant(teacherACtx).insert(course, { title: '英语' })) as { id: string }[]
     const [s] = (await forTenant(teacherACtx).insert(classSection, {
       courseId: c.id,

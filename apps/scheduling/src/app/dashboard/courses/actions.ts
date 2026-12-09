@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { DateTime } from 'luxon'
 import { requireAuthContext, AuthError, type AuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { actorOwnsSectionById, sectionIdsForActor, isWholeTenantActor } from '@/auth/scope'
 import { db } from '@/db'
 import { forTenant } from '@/db/tenant'
@@ -44,6 +45,7 @@ export type CourseResult = { ok: true; course: Course } | { ok: false; error: st
 export async function createCourse(input: CourseInput): Promise<CourseResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { course: ['create'] })
+  await requireAdminCapability(ctx, 'courses')
   const parsed = courseSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -62,6 +64,7 @@ export async function createCourse(input: CourseInput): Promise<CourseResult> {
 export async function updateCourse(id: string, input: CourseInput): Promise<CourseResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { course: ['update'] })
+  await requireAdminCapability(ctx, 'courses')
   const parsed = courseSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -85,6 +88,7 @@ export async function archiveCourse(id: string): Promise<CourseResult> {
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { course: ['update'] })
+    await requireAdminCapability(ctx, 'courses')
     const [row] = await forTenant(ctx).update(course, id, { isArchived: true })
     if (!row) return { ok: false, error: '课程不存在或不属于当前机构' }
     revalidatePath('/dashboard/courses')
@@ -101,6 +105,7 @@ export async function restoreCourse(id: string): Promise<CourseResult> {
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { course: ['update'] })
+    await requireAdminCapability(ctx, 'courses')
     const [row] = await forTenant(ctx).update(course, id, { isArchived: false })
     if (!row) return { ok: false, error: '课程不存在或不属于当前机构' }
     revalidatePath('/dashboard/courses')
@@ -248,6 +253,7 @@ export async function listSectionMeetings(sectionId: string): Promise<SectionMee
 export async function createSection(input: SectionInput): Promise<CreateSectionResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { course: ['create'] })
+  await requireAdminCapability(ctx, 'courses')
   const parsed = sectionSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -321,6 +327,7 @@ export async function updateSection(
 ): Promise<CreateSectionResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { course: ['update'] })
+  await requireAdminCapability(ctx, 'courses')
   // 工作流 E: a section-scoped teacher may only edit a section they teach. Checked BEFORE parse so an
   // unowned section never leaks validation detail. Whole-tenant staff bypass via actorOwnsSectionById.
   if (!(await actorOwnsSectionById(ctx, id))) return { ok: false, error: '无权修改该班级' }
@@ -351,6 +358,7 @@ export async function updateSection(
 export async function materializeSectionAction(sectionId: string) {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { lesson: ['create'] })
+  await requireAdminCapability(ctx, 'courses')
   // 工作流 E: a section-scoped teacher may only materialize lessons for a section they teach.
   if (!(await actorOwnsSectionById(ctx, sectionId))) throw new Error('无权生成该班级课节')
   const res = await materializeSection(ctx, sectionId)
@@ -381,6 +389,7 @@ export async function archiveSection(id: string): Promise<SectionResult> {
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { course: ['update'] })
+    await requireAdminCapability(ctx, 'courses')
     if (!(await actorOwnsSectionById(ctx, id))) return { ok: false, error: '无权归档该班级' }
     const [row] = await forTenant(ctx).update(classSection, id, { isArchived: true })
     if (!row) return { ok: false, error: '班级不存在或不属于当前机构' }
@@ -399,6 +408,7 @@ export async function restoreSection(id: string): Promise<SectionResult> {
   const ctx = await requireAuthContext()
   try {
     requirePermission(ctx, { course: ['update'] })
+    await requireAdminCapability(ctx, 'courses')
     if (!(await actorOwnsSectionById(ctx, id))) return { ok: false, error: '无权恢复该班级' }
     const [row] = await forTenant(ctx).update(classSection, id, { isArchived: false })
     if (!row) return { ok: false, error: '班级不存在或不属于当前机构' }

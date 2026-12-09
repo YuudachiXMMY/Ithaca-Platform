@@ -5,6 +5,7 @@ import { inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
+import { requireAdminCapability } from '@/auth/admin-capability-gate'
 import { studentIdsForActor } from '@/auth/scope'
 import { forTenant } from '@/db/tenant'
 import { progressReport } from '@/db/schema'
@@ -48,6 +49,7 @@ export type ReportResult =
 export async function createReportDraft(input: CreateReportInput): Promise<ReportResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { report: ['create'] })
+  await requireAdminCapability(ctx, 'reports')
   const parsed = createSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -93,6 +95,7 @@ export type UpdateReportInput = z.input<typeof updateSchema>
 export async function updateReportNarrative(input: UpdateReportInput): Promise<ReportResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { report: ['update'] })
+  await requireAdminCapability(ctx, 'reports')
   const parsed = updateSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? '输入有误' }
@@ -110,6 +113,7 @@ export async function updateReportNarrative(input: UpdateReportInput): Promise<R
 export async function approveReport(id: string): Promise<ReportResult> {
   const ctx = await requireAuthContext()
   requirePermission(ctx, { report: ['approve'] })
+  await requireAdminCapability(ctx, 'reports')
   const parsed = z.string().min(1).safeParse(id)
   if (!parsed.success) {
     return { ok: false, error: '无效的报告 ID' }
