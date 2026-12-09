@@ -3,11 +3,15 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateAdminCapabilities } from './access-actions'
+// CI fix: 这三个是纯常量/类型，特意从不带 `server-only` 的 admin-capability-labels.ts 导入——
+// 这个文件是 'use client' 组件，若改回 `@/auth/admin-capabilities`（顶部有 server-only），
+// 整份模块会被拖进浏览器 bundle，`next build` 会报 "Module not found: Can't resolve 'tls'"
+// （server-only 不管你用到哪个具体导出，静态 import 看的是整个模块）。
 import {
   ADMIN_CAPABILITIES,
   ADMIN_CAPABILITY_LABELS,
   type AdminCapability,
-} from '@/auth/admin-capabilities'
+} from '@/auth/admin-capability-labels'
 import { Button } from '@/components/ui/button'
 
 // M3.2: 每个管理员一个勾选面板，保存时整体替换(不是增量授予/撤销)。单步保存——这里的真正安全
