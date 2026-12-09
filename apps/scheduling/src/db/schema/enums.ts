@@ -34,3 +34,23 @@ export const notificationType = pgEnum('notification_type', [
   'note_shared',
   'report_published',
 ])
+// M3/M5 (R3 review)：admin_capability.capability 与 access_audit_log.action 原先是裸 text() +
+// 读取端 `as` 断言，跟这个文件里另外 9 个闭集合字符串列的既有模式不一致——pgEnum 让 Drizzle 直接
+// 推出 TS 联合类型（读取端不需要 unsafe cast），写入端还有 DB 级 CHECK 约束兜底（即便
+// scripts/tests 走超级用户连接绕过了 forTenant，也绕不过列类型本身）。值必须和
+// src/auth/admin-capabilities.ts 的 ADMIN_CAPABILITIES / src/auth/access-audit.ts 的
+// ACCESS_AUDIT_ACTIONS 手动保持同步——这两个常量数组本身就是“哪些值合法”的唯一事实来源,
+// 这里只是把同一份事实也教给数据库。
+export const adminCapabilityKind = pgEnum('admin_capability_kind', [
+  'people',
+  'courses',
+  'schedule',
+  'reports',
+  'website',
+  'exports',
+])
+export const accessAuditAction = pgEnum('access_audit_action', [
+  'update_capabilities',
+  'impersonate',
+  'stop_impersonate',
+])

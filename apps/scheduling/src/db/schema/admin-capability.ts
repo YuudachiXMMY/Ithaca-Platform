@@ -1,5 +1,6 @@
 import { pgTable, text, index, uniqueIndex } from 'drizzle-orm/pg-core'
 import { primaryId, tenantId, createdAt } from './_helpers'
+import { adminCapabilityKind } from './enums'
 
 // M3: 管理员细颗粒权限 —— 每行是"这个管理员被授予了这一项能力"。只对持有 admin 角色、但不是
 // 超管(ctx.isPlatformAdmin)的账号生效；owner 与超管永远全通过，不查这张表(见
@@ -12,7 +13,9 @@ export const adminCapability = pgTable(
     id: primaryId(),
     tenantId: tenantId(),
     userId: text('user_id').notNull(),
-    capability: text('capability').notNull(), // AdminCapability 的一个值(src/auth/admin-capabilities.ts)
+    // R3 review：改用 pgEnum（原来是裸 text），值必须和 src/auth/admin-capabilities.ts 的
+    // ADMIN_CAPABILITIES 手动保持同步。
+    capability: adminCapabilityKind('capability').notNull(),
     createdAt: createdAt(),
   },
   (t) => [
