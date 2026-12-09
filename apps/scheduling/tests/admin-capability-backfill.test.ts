@@ -54,10 +54,12 @@ describe('0030_admin_capability.sql backfill (DB integration)', () => {
   beforeAll(async () => {
     await cleanup()
     const now = new Date()
-    await adminDb.insert(organization).values({ id: org, name: 'Backfill', slug: org, createdAt: now })
-    await adminDb.insert(user).values(
-      allIds.map((id) => ({ id, name: id, email: `${id}@x.com`, emailVerified: true })),
-    )
+    await adminDb
+      .insert(organization)
+      .values({ id: org, name: 'Backfill', slug: org, createdAt: now })
+    await adminDb
+      .insert(user)
+      .values(allIds.map((id) => ({ id, name: id, email: `${id}@x.com`, emailVerified: true })))
     await adminDb.insert(member).values([
       { id: 'm_cb_owner', organizationId: org, userId: ownerId, role: 'owner', createdAt: now },
       { id: 'm_cb_admin', organizationId: org, userId: adminId, role: 'admin', createdAt: now },
@@ -75,7 +77,13 @@ describe('0030_admin_capability.sql backfill (DB integration)', () => {
         role: 'owner,admin',
         createdAt: now,
       },
-      { id: 'm_cb_teacher', organizationId: org, userId: teacherId, role: 'teacher', createdAt: now },
+      {
+        id: 'm_cb_teacher',
+        organizationId: org,
+        userId: teacherId,
+        role: 'teacher',
+        createdAt: now,
+      },
     ])
     // 模拟"迁移前就存在"的成员——此刻还没有任何 admin_capability 行,然后执行回填 SQL。
     await adminDb.execute(BACKFILL_SQL_FOR_ORG(org))
@@ -108,7 +116,10 @@ describe('0030_admin_capability.sql backfill (DB integration)', () => {
   })
 
   it('纯 owner 不回填', async () => {
-    const rows = await adminDb.select().from(adminCapability).where(inArray(adminCapability.userId, [ownerId]))
+    const rows = await adminDb
+      .select()
+      .from(adminCapability)
+      .where(inArray(adminCapability.userId, [ownerId]))
     expect(rows).toEqual([])
   })
 

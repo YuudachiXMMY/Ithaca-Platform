@@ -29,7 +29,12 @@ const superId = 'u_access_act_super'
 const adminInOrgA = 'u_access_act_admin_a'
 const adminInOrgB = 'u_access_act_admin_b' // 跨租户目标，用来验证 requireStaffTarget 拒绝
 
-const superCtx: AuthContext = { tenantId: orgA, userId: superId, role: 'owner', isPlatformAdmin: true }
+const superCtx: AuthContext = {
+  tenantId: orgA,
+  userId: superId,
+  role: 'owner',
+  isPlatformAdmin: true,
+}
 
 const cleanup = async () => {
   await adminDb
@@ -57,7 +62,13 @@ describe('updateAdminCapabilities (DB integration)', () => {
       { id: adminInOrgB, name: 'AdminB', email: 'adminb_access_act@x.com', emailVerified: true },
     ])
     await adminDb.insert(member).values([
-      { id: 'm_access_act_super', organizationId: orgA, userId: superId, role: 'owner', createdAt: now },
+      {
+        id: 'm_access_act_super',
+        organizationId: orgA,
+        userId: superId,
+        role: 'owner',
+        createdAt: now,
+      },
       {
         id: 'm_access_act_admin_a',
         organizationId: orgA,

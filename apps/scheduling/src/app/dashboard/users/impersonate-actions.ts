@@ -87,12 +87,15 @@ export async function stopImpersonating(): Promise<MutResult> {
         action: 'stop_impersonate',
       })
     } catch (e) {
-      console.error('stopImpersonating: audit log write failed AFTER session was already restored', {
-        actorUserId: ctx.impersonatedBy,
-        targetUserId: ctx.userId,
-        action: 'stop_impersonate',
-        error: e,
-      })
+      console.error(
+        'stopImpersonating: audit log write failed AFTER session was already restored',
+        {
+          actorUserId: ctx.impersonatedBy,
+          targetUserId: ctx.userId,
+          action: 'stop_impersonate',
+          error: e,
+        },
+      )
     }
   }
   return { ok: true }

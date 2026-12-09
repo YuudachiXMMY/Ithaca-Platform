@@ -54,7 +54,11 @@ export async function updateAdminCapabilities(
     revalidatePath('/dashboard/users/access')
     return { ok: true }
   } catch (e) {
-    console.error('updateAdminCapabilities failed', { targetUserId, actorUserId: ctx.userId, error: e })
+    console.error('updateAdminCapabilities failed', {
+      targetUserId,
+      actorUserId: ctx.userId,
+      error: e,
+    })
     return { ok: false, error: '保存权限失败' }
   }
 }

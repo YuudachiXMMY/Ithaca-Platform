@@ -42,7 +42,10 @@ export async function listAdminCapabilities(
   userId: string,
   exec?: TenantExecutor,
 ): Promise<AdminCapability[]> {
-  const rows = await forTenant(ctx, exec).select(adminCapability, eq(adminCapability.userId, userId))
+  const rows = await forTenant(ctx, exec).select(
+    adminCapability,
+    eq(adminCapability.userId, userId),
+  )
   // R3 review：capability 列已经是 pgEnum（迁移 0032），Drizzle 直接推出 AdminCapability 的字面量
   // 联合类型，不再需要 unsafe 的 `as` 断言。
   return rows.map((r) => r.capability)
