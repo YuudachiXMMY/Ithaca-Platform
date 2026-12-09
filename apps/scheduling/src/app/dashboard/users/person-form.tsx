@@ -53,12 +53,12 @@ export default function PersonForm({
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [sectionIds, setSectionIds] = useState<string[]>([])
-  const [doneEmail, setDoneEmail] = useState<string | null>(null)
-  // orch-review PR#41: createPortalUser 的 created=false 表示命中了机构内已存在的邮箱——幂等
-  //复用该账号、表单里填的新密码被忽略。被这次统一弹窗替换掉的旧 user-form.tsx 对此有专门的
-  // 警告文案(PR#32 的 MEDIUM 修复);统一弹窗当时整段漏掉了，不管是否真的新建都说"已新建"，
-  // 会让运营把一个从未生效的密码转交家长。只有 parent 分支会用到，其它角色恒为 true。
-  const [doneCreated, setDoneCreated] = useState(true)
+  // createPortalUser 的 created=false 表示命中了机构内已存在的邮箱——幂等复用该账号，表单里
+  // 填的新密码被忽略，必须用单独的"复用"文案区分展示，不能一律说"已新建"，否则运营会把一个
+  // 从未生效的密码转交家长。只有 parent 分支会写入非 null 以外的 created:false；staff/student
+  // 的创建函数本身不支持"邮箱已存在则复用"语义，所以恒为 created:true。用单一结果对象而不是
+  // 两个可独立遗漏的 state，这样 step==='done' 时渲染只认 doneResult，缺失时不会误显示成功文案。
+  const [doneResult, setDoneResult] = useState<{ email: string; created: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
@@ -71,8 +71,7 @@ export default function PersonForm({
     setPassword('')
     setSectionIds([])
     setStep('details')
-    setDoneEmail(null)
-    setDoneCreated(true)
+    setDoneResult(null)
     setOpen(false)
   }
 
@@ -101,57 +100,64 @@ export default function PersonForm({
   function submit() {
     setError(null)
     startTransition(async () => {
-      if (role === 'student') {
-        const res = await createStudent({ name: name.trim(), parentWechat, schoolGrade })
-        if (!res.ok) {
-          setError(res.error)
-          setStep('details')
+      try {
+        if (role === 'student') {
+          const res = await createStudent({ name: name.trim(), parentWechat, schoolGrade })
+          if (!res.ok) {
+            setError(res.error)
+            setStep('details')
+            return
+          }
+          router.refresh()
+          resetAndClose()
           return
         }
-        router.refresh()
-        resetAndClose()
-        return
-      }
-      if (role === 'parent') {
-        const res = await createPortalUser({
+        if (role === 'parent') {
+          const res = await createPortalUser({
+            name: name.trim(),
+            kind: 'parent',
+            loginId: loginId.trim() || undefined,
+            password,
+          })
+          if (!res.ok) {
+            setError(res.error)
+            setStep('details')
+            return
+          }
+          router.refresh()
+          setDoneResult({ email: res.email, created: res.created })
+          setStep('done')
+          return
+        }
+        const res = await createStaffUser({
           name: name.trim(),
-          kind: 'parent',
-          loginId: loginId.trim() || undefined,
+          email: loginId.trim(),
           password,
+          role,
         })
         if (!res.ok) {
           setError(res.error)
           setStep('details')
           return
         }
+        // 分配班级是新建之后的附加步骤，按最佳努力处理：某个班级分配失败不回滚账号本身的创建——
+        // 账号已经建好，教师/助教可以之后在班级设置里手动补上，不应该因为这一步失败就让整个
+        // "添加人员"看起来没成功。
+        if (sectionIds.length > 0) {
+          await Promise.all(
+            sectionIds.map((sectionId) => addSectionTeacher({ sectionId, userId: res.userId })),
+          )
+        }
         router.refresh()
-        setDoneEmail(res.email)
-        setDoneCreated(res.created)
+        setDoneResult({ email: loginId.trim(), created: true })
         setStep('done')
-        return
-      }
-      const res = await createStaffUser({
-        name: name.trim(),
-        email: loginId.trim(),
-        password,
-        role,
-      })
-      if (!res.ok) {
-        setError(res.error)
+      } catch (e) {
+        // requireAuthContext/requirePermission/requireAdminCapability 等框架级检查仍会 throw——
+        // 不补这层兜底的话，权限在填表过程中被收回时，整段 submit 会变成无人处理的 promise
+        // rejection，用户只会看到按钮恢复可点、却没有任何提示（镜像 student-form.tsx 的写法）。
+        setError(e instanceof Error ? e.message : '保存失败')
         setStep('details')
-        return
       }
-      // 分配班级是新建之后的附加步骤，按最佳努力处理：某个班级分配失败不回滚账号本身的创建——
-      // 账号已经建好，教师/助教可以之后在班级设置里手动补上，不应该因为这一步失败就让整个
-      // "添加人员"看起来没成功。
-      if (sectionIds.length > 0) {
-        await Promise.all(
-          sectionIds.map((sectionId) => addSectionTeacher({ sectionId, userId: res.userId })),
-        )
-      }
-      router.refresh()
-      setDoneEmail(loginId.trim())
-      setStep('done')
     })
   }
 
@@ -301,19 +307,19 @@ export default function PersonForm({
         </div>
       )}
 
-      {step === 'done' && (
+      {step === 'done' && doneResult && (
         <div className="flex flex-col gap-3">
-          {doneCreated ? (
+          {doneResult.created ? (
             <p aria-live="polite" className="text-success text-sm">
-              已新建账号！登录邮箱：<span className="font-mono">{doneEmail}</span>
+              已新建账号！登录邮箱：<span className="font-mono">{doneResult.email}</span>
               （请连同密码转交{role === 'parent' ? '家长' : '本人'}）
             </p>
           ) : (
-            // PR#32 MEDIUM fix（统一弹窗曾丢失这个分支）：这个邮箱已是本机构的现有账号，没有新建，
-            // 刚填的密码被忽略——绝不能说"已新建"或暗示密码已生效。
+            // created=false：这个邮箱是本机构已有账号，没有新建，刚填的密码被忽略——
+            // 绝不能说"已新建"或暗示密码已生效，否则运营会把一个从未生效的密码转交家长。
             <p aria-live="polite" className="text-warning text-sm">
               该邮箱已是本机构账号，<span className="font-medium">未新建、密码未修改</span>
-              。登录邮箱：<span className="font-mono">{doneEmail}</span>
+              。登录邮箱：<span className="font-mono">{doneResult.email}</span>
               ；如需关联到学生，请用家长列表里的「关联学生…」。
             </p>
           )}

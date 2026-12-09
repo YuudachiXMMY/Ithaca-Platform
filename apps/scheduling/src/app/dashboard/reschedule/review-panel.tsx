@@ -81,6 +81,10 @@ export default function ReviewPanel({
         } else {
           setErrors((e) => ({ ...e, [id]: res.error }))
         }
+      } catch (err) {
+        // requireAdminCapability/requirePermission 在 actions.ts 里是 throw 而非 {ok:false}——
+        // 能力在页面打开期间被收回时会走到这里，不补 catch 的话就是无人处理的 promise rejection。
+        setErrors((e) => ({ ...e, [id]: err instanceof Error ? err.message : '操作失败' }))
       } finally {
         setRowPending(id, false)
       }
@@ -108,6 +112,8 @@ export default function ReviewPanel({
         setRejectNote('')
         show('已拒绝')
         router.refresh()
+      } catch (err) {
+        setErrors((e) => ({ ...e, [id]: err instanceof Error ? err.message : '操作失败' }))
       } finally {
         setRowPending(id, false)
       }
