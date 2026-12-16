@@ -5,10 +5,11 @@
 // 依赖链打进客户端 bundle。除类型外无任何 server 依赖，可安全被 'use client' 组件导入。
 import type { PortalLessonNote } from './data'
 
-// 「全部」哨兵 = 空串（<option value="">）。筛选状态：按班级 + 按单节课(session)。
+// 「全部」哨兵 = 空串（<option value="">）。筛选状态：按班级 + 按单节课(session) + 搜索框(query)。
 export interface NotesFilterState {
   sectionId: string // '' = 全部课程
   lessonId: string // '' = 全部课节；否则精确到某一节课(session)
+  query?: string // '' 或省略 = 不过滤；对「班级名 + 正文」做大小写不敏感子串匹配（Figma 卡片网格的搜索框）
 }
 
 // 一个带数量徽标的筛选选项（label 已含「课程名 · 班级名」或「日期」，count 为该桶命中笔记数）。
@@ -18,11 +19,15 @@ export interface NotesFilterOption {
   count: number
 }
 
-// 按班级 + 单节课筛选。两者皆为空串时返回全部；组合时取交集。
+// 按班级 + 单节课 + 搜索框文本筛选，三者取交集；每一维皆为空时不收窄。
 export function filterNotes(notes: PortalLessonNote[], state: NotesFilterState): PortalLessonNote[] {
-  const { sectionId, lessonId } = state
+  const { sectionId, lessonId, query = '' } = state
+  const q = query.trim().toLowerCase()
   return notes.filter(
-    (n) => (!sectionId || n.sectionId === sectionId) && (!lessonId || n.lessonId === lessonId),
+    (n) =>
+      (!sectionId || n.sectionId === sectionId) &&
+      (!lessonId || n.lessonId === lessonId) &&
+      (!q || n.sectionLabel.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)),
   )
 }
 
@@ -57,4 +62,38 @@ export function sessionOptions(
     .map(([id, c]) => ({ id, label: meta.get(id)!.label, count: c, date: meta.get(id)!.date }))
     .sort((a, b) => b.date.localeCompare(a.date)) // 日期倒序
     .map(({ id, label, count }) => ({ id, label, count }))
+}
+
+// Figma「Class notes」卡片网格重设计：卡片需要一个标题 + 一段摘要，但真实 note.body 只有一段
+// Markdown+LaTeX 正文，没有独立的 title/summary 字段——下面两个纯函数从 body 派生，不读/写任何新
+// 字段，也不新增一次服务端查询。
+
+const NOTE_TITLE_MAX = 40
+const NOTE_EXCERPT_MAX = 90
+const HEADING_LINE = /^#{1,6}[ \t]+(.+)$/m
+
+// 去掉 Markdown 语法噪音（标题符号、粗体/斜体/行内代码/引用标记、LaTeX 公式），只为摘要文本服务——
+// 不是渲染，渲染仍走 MarkdownView，这里只产出纯文本预览。
+function stripMarkdown(src: string): string {
+  return src
+    .replace(/\$\$?[^$]*\$\$?/g, ' ') // 行内/块级 LaTeX：$...$ 或 $$...$$
+    .replace(/[*_`>#-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text
+}
+
+// 卡片标题：body 以一级/二级标题开头就取该标题；否则不编造标题，退回班级名。
+export function noteTitle(note: Pick<PortalLessonNote, 'body' | 'sectionLabel'>): string {
+  const heading = note.body.match(HEADING_LINE)?.[1].trim()
+  return truncate(heading || note.sectionLabel, NOTE_TITLE_MAX)
+}
+
+// 卡片摘要：跳过标题行，其余正文去 Markdown/LaTeX 语法后截断。
+export function noteExcerpt(note: Pick<PortalLessonNote, 'body'>): string {
+  const withoutHeading = note.body.replace(HEADING_LINE, '')
+  return truncate(stripMarkdown(withoutHeading), NOTE_EXCERPT_MAX)
 }

@@ -13,7 +13,7 @@ export default async function PortalNotesPage() {
   const notes = await getPortalLessonNotes(ctx)
 
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-6">
+    <section className="mx-auto flex max-w-5xl flex-col gap-6">
       <Heading level={2}>课节笔记</Heading>
       {notes.length === 0 ? (
         <p className="text-ink-subtle text-sm">暂无公开的课节笔记</p>

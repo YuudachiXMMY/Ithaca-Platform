@@ -1,9 +1,14 @@
 import { test, expect, contextForRole } from '../fixtures/test'
 
-// 门户「课节笔记」端到端覆盖 (PR #56)。功能价值链：教师在班级工作台逐条「对外开放」
-// (note.visibility='shared')，关联学生/家长即可在 /portal/notes 看到按 Markdown + LaTeX 渲染的全班
-// 共享笔记。seed 不种入任何 note 行，所以「可见」必须由教师侧真实创建 —— 因此这些用例跨角色驱动
-// (owner 写 → parent/student 读)。project 为 `portal`，默认 storageState = 已同意的家长 A。
+// 门户「课节笔记」端到端覆盖 (PR #56；Figma「Class notes」卡片网格重设计后更新)。功能价值链：教师在
+// 班级工作台逐条「对外开放」(note.visibility='shared')，关联学生/家长即可在 /portal/notes 看到按
+// Markdown + LaTeX 渲染的全班共享笔记。seed 不种入任何 note 行，所以「可见」必须由教师侧真实创建 ——
+// 因此这些用例跨角色驱动 (owner 写 → parent/student 读)。project 为 `portal`，默认 storageState =
+// 已同意的家长 A。
+//
+// 重设计后，列表页只展示卡片(班级名/日期 + 派生标题 + 摘要)，正文改在点卡片后弹出的详情弹窗里渲染——
+// 所以「Markdown 生效」的断言要挪进弹窗作用域内，否则卡片上同名的派生标题 heading 会先撞上断言，
+// 让测试即使 MarkdownView 没渲染也能假绿。
 //
 // 约定 (见 tests/e2e/README.md)：workers=1 串行、共享一库；每个用例用带时间戳的唯一正文断言自己的
 // 行，从不断言全局计数。
@@ -66,18 +71,22 @@ test.describe('Portal 课节笔记', () => {
       await staff.close()
     }
 
-    // 2) 家长（本用例默认 storageState）在门户看到渲染后的正文与 Markdown 标题。
+    // 2) 家长（本用例默认 storageState）在门户的笔记卡片上看到摘要含 token，点开卡片后在详情弹窗里
+    //    看到渲染后的 Markdown 标题（证明 MarkdownView 生效，而非纯文本 '#'）。
     await page.goto('/portal/notes')
-    await expect(page.getByText(token)).toBeVisible()
-    // '# 本周重点' 被渲染为真实 heading（证明 Markdown 生效，而非纯文本 '#'）。
-    await expect(page.getByRole('heading', { name: '本周重点' })).toBeVisible()
+    const card = page.getByRole('button', { name: new RegExp(token) })
+    await expect(card).toBeVisible()
+    await card.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: '本周重点' })).toBeVisible()
+    await expect(dialog.getByText(token)).toBeVisible()
 
-    // 3) 同一关联学生 A 的学生登录态同样可见。
+    // 3) 同一关联学生 A 的学生登录态同样可见（卡片摘要含 token 即可，无需重复弹窗断言）。
     const student = await contextForRole(browser, 'student')
     try {
       const studentPage = await student.newPage()
       await studentPage.goto('/portal/notes')
-      await expect(studentPage.getByText(token)).toBeVisible()
+      await expect(studentPage.getByRole('button', { name: new RegExp(token) })).toBeVisible()
     } finally {
       await student.close()
     }
