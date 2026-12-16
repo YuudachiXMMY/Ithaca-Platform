@@ -139,24 +139,21 @@ export default async function CoursesPage() {
                   )}
                 </ul>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-ink-subtle text-xs">{courseSections.length} 个班级</span>
-                  <CourseClassesDialog
-                    courseId={c.id}
-                    courseTitle={c.title}
-                    sections={courseSections}
-                    sectionTeachers={Object.fromEntries(
-                      courseSections.map((s) => [s.id, sectionTeachersById[s.id] ?? []]),
-                    )}
-                    defaultTeacherId={ctx.userId}
-                    teachers={teachers}
-                    canAssignTeacher={canAssignTeacher}
-                    assignableTeachers={assignableTeachers}
-                    students={studentOptions}
-                    canCreate={canCreate}
-                    canUpdate={canUpdate}
-                  />
-                </div>
+                <CourseClassesDialog
+                  courseId={c.id}
+                  courseTitle={c.title}
+                  sections={courseSections}
+                  sectionTeachers={Object.fromEntries(
+                    courseSections.map((s) => [s.id, sectionTeachersById[s.id] ?? []]),
+                  )}
+                  defaultTeacherId={ctx.userId}
+                  teachers={teachers}
+                  canAssignTeacher={canAssignTeacher}
+                  assignableTeachers={assignableTeachers}
+                  students={studentOptions}
+                  canCreate={canCreate}
+                  canUpdate={canUpdate}
+                />
               )}
             </Panel>
           )
