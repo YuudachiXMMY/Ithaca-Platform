@@ -43,28 +43,32 @@ test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复�
     await page.goto('/dashboard/courses')
     const card = courseCard(page)
 
-    await card.getByRole('button', { name: '+ 新建班级' }).click()
-    await card.getByPlaceholder('班级名称（如 周一班）').fill(sectionName)
+    // Figma redesign（course-classes-dialog.tsx）把「+ 新建班级」从课程卡片搬进了点「管理班级」才
+    // 弹出的班级列表窗口。
+    await card.getByRole('button', { name: '管理班级' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: '+ 新建班级' }).click()
+    await dialog.getByPlaceholder('班级名称（如 周一班）').fill(sectionName)
 
     // One meeting slot. 周三(WE) @ 07:00, default 60 分 — an early, unusual slot to steer clear of any
     // teacher lessons the owner might collide with (a conflict would just skip that occurrence).
     // Target the weekday select by its accessible name (含「星期」) rather than positional .first():
     // CR2 added a 授课教师 <select> before the meeting rows for whole-tenant actors (owner runs this
     // spec), so .first() would now land on the teacher picker and time out on the missing 'WE' option.
-    await card.getByRole('combobox', { name: /星期/ }).first().selectOption('WE')
-    await card.locator('input[type="time"]').first().fill('07:00')
-    await card
+    await dialog.getByRole('combobox', { name: /星期/ }).first().selectOption('WE')
+    await dialog.locator('input[type="time"]').first().fill('07:00')
+    await dialog
       .locator('label')
       .filter({ hasText: '容量' })
       .getByRole('spinbutton')
       .fill(String(CAPACITY))
     // 学期开始 is required (first date input); 学期结束 (second) left blank.
-    await card.locator('input[type="date"]').first().fill(todayISODate())
+    await dialog.locator('input[type="date"]').first().fill(todayISODate())
 
-    await card.getByRole('button', { name: '创建并生成课节' }).click()
+    await dialog.getByRole('button', { name: '创建并生成课节' }).click()
 
     // The green status line confirms lessons materialized; horizon guarantees a non-zero count.
-    await expect(card.getByText(/已生成 \d+ 节课/)).toBeVisible({ timeout: 15_000 })
+    await expect(dialog.getByText(/已生成 \d+ 节课/)).toBeVisible({ timeout: 15_000 })
   })
 
   test('管理学生：从「选择学生…」下拉选中已有学生 → 添加，花名册计数与姓名更新', async ({
@@ -72,18 +76,25 @@ test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复�
     seed,
   }) => {
     await page.goto('/dashboard/courses')
-    // Scope everything to the new section's list row so it never collides with the course card header
-    // or other sections.
-    const row = courseCard(page).locator('li').filter({ hasText: sectionName })
+    const card = courseCard(page)
 
-    await row.getByRole('button', { name: '管理学生' }).click()
+    // Figma redesign 把「管理学生」收进了点班级名称才弹出的班级详情窗口：先经过「管理班级」列表
+    // 窗口，点具体班级名称换成详情窗口，SectionRoster 以 embedded 形式直接展开，不用再点一次
+    // 「管理学生」。详情窗口里还有「教师/助教」面板，也有一个同名「添加」按钮——按 DOM 顺序
+    // （学生花名册在前）用 .first() 取花名册的那个。
+    await card.getByRole('button', { name: '管理班级' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: sectionName }).click()
+    const dialog = page.getByRole('dialog')
+
     // Pick seeded student A — active and not yet enrolled in this brand-new section, so it's offered.
-    await row.getByRole('combobox').selectOption({ label: seed.studentA.name })
-    await row.getByRole('button', { name: '添加', exact: true }).click()
+    await dialog
+      .getByRole('combobox', { name: '选择学生' })
+      .selectOption({ label: seed.studentA.name })
+    await dialog.getByRole('button', { name: '添加', exact: true }).first().click()
 
     // Roster count reflects the enrollment and the student's name shows in the in-读 list.
-    await expect(row.getByText(`在读学生 1/${CAPACITY}`)).toBeVisible()
-    await expect(row.getByText(seed.studentA.name)).toBeVisible()
+    await expect(dialog.getByText(`在读学生 1/${CAPACITY}`)).toBeVisible()
+    await expect(dialog.getByText(seed.studentA.name)).toBeVisible()
   })
 
   test('归档与恢复课程：编辑 → 归档 → 卡片内恢复', async ({ page }) => {
@@ -95,8 +106,9 @@ test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复�
     await page.goto('/dashboard/courses')
     const card = courseCard(page)
 
-    // The course 编辑 lives in the card header (`div.mb-2`); section rows also render 编辑 in the <ul>,
-    // so scope to the header to hit the course's edit form.
+    // The course 编辑 lives in the card header (`div.mb-2`). Section-level editing now lives behind
+    // 「管理班级」/the per-section dialog, so there's no other 编辑 button on the card to collide with —
+    // the header scope is kept for robustness against future additions, not current ambiguity.
     await card.locator('div.mb-2').getByRole('button', { name: '编辑' }).click()
     await card.getByRole('button', { name: '归档' }).click()
 
