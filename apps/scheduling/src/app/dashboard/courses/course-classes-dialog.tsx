@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronRight, GraduationCap } from 'lucide-react'
 import type { ClassSection } from './actions'
 import type { SectionTeacherRow } from './section-teacher-actions'
 import type { TeacherOption } from './data'
@@ -16,11 +17,13 @@ interface StudentOption {
   name: string
 }
 
-// Figma redesign（AdminConsole 的 ClassManager）把「编辑 / 管理学生 / 批量导出(ZIP)」从课程卡片上
-// 常驻的三个按钮，收进点击「管理班级」才弹出的窗口；按用户要求又加了「教务工作台」设置 tab 里原本
-// 只有教务工作台才有的「教师/助教分配」与「危险操作」（取消未来课节 / 按班级单独归档）。两层弹窗
-// （课程级的班级列表 / 单个班级的管理详情）按用户确认是两个独立的 <dialog>，不是同一个弹窗换内容
-// ——用一个 view 状态机切换，但从不同时挂载两个 role="dialog" 节点。
+// Figma redesign（AdminConsole 的课程卡片）：每个班级直接以可点击的行展示在课程卡片上（名称 +
+// 容量徽章 + 授课教师），点名称直接进详情；卡片底部另有一个「管理班级」入口，打开同一课程全部班级
+// 的列表弹窗（并承载新建班级表单）。详情弹窗把「编辑 / 管理学生 / 批量导出(ZIP)」三个原本常驻的
+// 按钮收了进来；按用户要求又加了「教务工作台」设置 tab 里原本只有教务工作台才有的「教师/助教分配」
+// 与「危险操作」（取消未来课节 / 按班级单独归档）。列表弹窗与详情弹窗按用户确认是两个独立的
+// <dialog>，不是同一个弹窗换内容——用一个 view 状态机切换，但从不同时挂载两个 role="dialog" 节点；
+// 卡片上直接点班级名称会跳过列表弹窗，直接把 view 设成 detail。
 type View = 'closed' | 'list' | { section: ClassSection }
 
 export default function CourseClassesDialog({
@@ -105,10 +108,42 @@ export default function CourseClassesDialog({
   }, [open, view])
 
   return (
-    <>
-      <Button variant="secondary" onClick={() => setView('list')}>
-        管理班级
-      </Button>
+    <div className="flex flex-col gap-3">
+      <ul className="border-line divide-line divide-y border-y">
+        {sections.length === 0 && <li className="text-ink-subtle py-2 text-xs">暂无班级</li>}
+        {sections.map((s) => {
+          const teacherNames = (sectionTeachers[s.id] ?? []).map((t) => t.name)
+          return (
+            <li key={s.id} className="flex flex-col gap-1.5 py-2 text-xs first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="text-brand inline-flex items-center gap-1 text-left text-sm font-medium underline underline-offset-4"
+                  onClick={() => setView({ section: s })}
+                >
+                  {s.name ?? '（未命名班级）'}
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <Badge>{s.rrule ?? '无重复'}</Badge>
+                  <Badge>{s.capacity} 人</Badge>
+                </span>
+              </div>
+              <p className="text-ink-muted flex items-center gap-1.5">
+                <GraduationCap size={14} className="shrink-0" aria-hidden="true" />
+                {teacherNames.join('、') || '暂无授课教师'}
+              </p>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-ink-subtle text-xs">{sections.length} 个班级</span>
+        <Button variant="secondary" onClick={() => setView('list')}>
+          管理班级
+        </Button>
+      </div>
 
       {view === 'list' && (
         <div
@@ -248,6 +283,6 @@ export default function CourseClassesDialog({
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }

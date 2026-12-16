@@ -78,12 +78,11 @@ test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复�
     await page.goto('/dashboard/courses')
     const card = courseCard(page)
 
-    // Figma redesign 把「管理学生」收进了点班级名称才弹出的班级详情窗口：先经过「管理班级」列表
-    // 窗口，点具体班级名称换成详情窗口，SectionRoster 以 embedded 形式直接展开，不用再点一次
-    // 「管理学生」。详情窗口里还有「教师/助教」面板，也有一个同名「添加」按钮——按 DOM 顺序
-    // （学生花名册在前）用 .first() 取花名册的那个。
-    await card.getByRole('button', { name: '管理班级' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: sectionName }).click()
+    // Figma redesign 把「管理学生」收进了点班级名称才弹出的班级详情窗口——班级名称直接是课程卡片上
+    // 的一个按钮（像 Figma 一样，不用先点「管理班级」再从列表里选）。SectionRoster 以 embedded 形式
+    // 直接展开，不用再点一次「管理学生」。详情窗口里还有「教师/助教」面板，也有一个同名「添加」
+    // 按钮——按 DOM 顺序（学生花名册在前）用 .first() 取花名册的那个。
+    await card.getByRole('button', { name: sectionName }).click()
     const dialog = page.getByRole('dialog')
 
     // Pick seeded student A — active and not yet enrolled in this brand-new section, so it's offered.
