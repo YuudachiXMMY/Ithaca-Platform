@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { roleLabel } from '@/auth/roles'
 import {
@@ -12,13 +12,12 @@ import {
 // duplicate, so the two can't drift. `import type` is erased at build → no server-only value crosses the
 // client boundary (data.ts is 'server-only').
 import type { TeacherOption } from './data'
-import { Button } from '@/components/ui/button'
-import { Select } from '@/components/ui/field'
+import { Input } from '@/components/ui/field'
 import { Badge } from '@/components/ui/badge'
 
 // 多教师/助教 — the 班级设置 panel where an admin assigns MULTIPLE teachers/assistants to a section. A
-// section-scoped teacher/assistant renders this read-only (canManage=false): they see WHO teaches the
-// section but cannot add/remove. Mirrors section-roster.tsx's add-picker + list shape.
+// section-scoped teacher/assistant renders this read-only (canManage=false, candidates=[]): they see WHO
+// teaches the section but cannot add/remove. Mirrors section-roster.tsx's search + checkbox picker.
 export default function SectionTeachersPanel({
   sectionId,
   teachers,
@@ -30,97 +29,109 @@ export default function SectionTeachersPanel({
   candidates: TeacherOption[]
   canManage: boolean
 }) {
-  const [pick, setPick] = useState('')
+  const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
 
-  const assignedIds = new Set(teachers.map((t) => t.userId))
-  const available = candidates.filter((c) => !assignedIds.has(c.id))
+  // 勾选态是本地乐观态（种子来自 teachers prop），不是纯从 props 派生——如果直接用
+  // `teachers.map(t=>t.userId)` 算 checked，勾选后的 checkbox 会在 router.refresh() 回来之前被
+  // controlled input 按旧 props 弹回未勾选，和「勾选即时添加」的要求矛盾（section-roster.tsx 的
+  // enrolledIds 本就是这个写法，这里补齐保持两个选择器手感一致）。
+  const [assignedIds, setAssignedIds] = useState<Set<string>>(
+    () => new Set(teachers.map((t) => t.userId)),
+  )
+  // 候选行是 teachers ∪ candidates 的并集（按 id 去重，teachers 的角色/主讲信息优先），而不是按
+  // assignedIds 过滤——否则刚乐观勾选的候选人会因为还不在 teachers 里而从列表消失，刚取消勾选的
+  // 在读教师也会因为仍在 teachers 里而重复出现。
+  const rows = useMemo(() => {
+    const byId = new Map<string, { id: string; name: string; role?: string; isPrimary: boolean }>()
+    for (const c of candidates) byId.set(c.id, { id: c.id, name: c.name, isPrimary: false })
+    for (const t of teachers) {
+      byId.set(t.userId, { id: t.userId, name: t.name, role: t.role, isPrimary: t.isPrimary })
+    }
+    return [...byId.values()]
+  }, [teachers, candidates])
+  const filtered = useMemo(
+    () => rows.filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase())),
+    [rows, query],
+  )
 
-  function add() {
-    if (!pick) return
+  function toggle(userId: string, checked: boolean) {
     setError(null)
     startTransition(async () => {
       try {
-        const res = await addSectionTeacher({ sectionId, userId: pick })
+        const res = checked
+          ? await addSectionTeacher({ sectionId, userId })
+          : await removeSectionTeacher({ sectionId, userId })
         if (!res.ok) {
           setError(res.error)
           return
         }
-        setPick('')
+        setAssignedIds((prev) => {
+          const next = new Set(prev)
+          if (checked) next.add(userId)
+          else next.delete(userId)
+          return next
+        })
         router.refresh()
       } catch {
-        setError('添加失败，请重试')
+        setError(checked ? '添加失败，请重试' : '移除失败，请重试')
       }
     })
   }
 
-  function remove(userId: string) {
-    setError(null)
-    startTransition(async () => {
-      try {
-        const res = await removeSectionTeacher({ sectionId, userId })
-        if (!res.ok) {
-          setError(res.error)
-          return
-        }
-        router.refresh()
-      } catch {
-        setError('移除失败，请重试')
-      }
-    })
+  if (!canManage) {
+    return (
+      <div className="flex flex-col gap-2">
+        <ul className="divide-line border-line divide-y rounded-md border">
+          {teachers.length === 0 && (
+            <li className="text-ink-subtle px-3 py-2 text-xs">暂无教师/助教。</li>
+          )}
+          {teachers.map((t) => (
+            <li key={t.userId} className="flex items-center gap-2 px-3 py-2 text-sm">
+              <span>{t.name}</span>
+              {t.role && <Badge>{roleLabel(t.role)}</Badge>}
+              {t.isPrimary && <Badge tone="info">主讲</Badge>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
   }
 
   return (
     <div className="flex flex-col gap-2">
+      <Input
+        type="search"
+        aria-label="搜索教师/助教"
+        placeholder="搜索教师/助教姓名…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
       <ul className="divide-line border-line divide-y rounded-md border">
-        {teachers.length === 0 && (
-          <li className="text-ink-subtle px-3 py-2 text-xs">
-            暂无教师/助教{canManage ? '，请在下方添加。' : '。'}
-          </li>
-        )}
-        {teachers.map((t) => (
-          <li key={t.userId} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-            <span className="flex items-center gap-2">
-              <span>{t.name}</span>
-              {t.role && <Badge>{roleLabel(t.role)}</Badge>}
-              {t.isPrimary && <Badge tone="info">主讲</Badge>}
-            </span>
-            {canManage && (
-              <Button variant="critical" disabled={pending} onClick={() => remove(t.userId)}>
-                移除
-              </Button>
-            )}
+        {filtered.map((r) => (
+          <li key={r.id} className="px-3 py-2 text-sm">
+            <label className="flex min-h-8 cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-brand size-4 shrink-0"
+                checked={assignedIds.has(r.id)}
+                disabled={pending}
+                onChange={(e) => toggle(r.id, e.target.checked)}
+              />
+              <span className="flex flex-1 flex-wrap items-center gap-2">
+                <span>{r.name}</span>
+                {r.role && <Badge>{roleLabel(r.role)}</Badge>}
+                {r.isPrimary && <Badge tone="info">主讲</Badge>}
+              </span>
+            </label>
           </li>
         ))}
+        {filtered.length === 0 && (
+          <li className="text-ink-subtle px-3 py-2 text-xs">无匹配教师/助教</li>
+        )}
       </ul>
-
-      {canManage && (
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor={`add-teacher-${sectionId}`}>
-            添加教师/助教
-          </label>
-          <Select
-            id={`add-teacher-${sectionId}`}
-            value={pick}
-            onChange={(e) => setPick(e.target.value)}
-            disabled={pending || available.length === 0}
-          >
-            <option value="">
-              {available.length === 0 ? '无可添加的教师/助教' : '选择教师/助教…'}
-            </option>
-            {available.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-          <Button disabled={pending || !pick} onClick={add}>
-            添加
-          </Button>
-        </div>
-      )}
 
       {error && (
         <p aria-live="polite" className="text-critical text-xs">

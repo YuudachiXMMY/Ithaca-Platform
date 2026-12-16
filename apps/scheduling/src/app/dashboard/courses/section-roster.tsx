@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   enrollStudent,
@@ -8,7 +8,7 @@ import {
   listSectionEnrollments,
 } from '../schedule/enrollment-actions'
 import { Button } from '@/components/ui/button'
-import { Select } from '@/components/ui/field'
+import { Input } from '@/components/ui/field'
 
 interface StudentOption {
   id: string
@@ -29,13 +29,14 @@ export default function SectionRoster({
   // Workspace 学生 tab: render always-open (no 管理学生 toggle), and seed the roster from the
   // Server Component so there's no client useEffect fetch / loading flash.
   embedded?: boolean
-  // Assistant view: course:read but not course:update → hide add/remove, show the list only.
+  // Assistant view: course:read but not course:update → hide the search/checkbox picker, show the
+  // plain enrolled-name list only (same as before — not the full candidate list, see below).
   readOnly?: boolean
   initialEnrolledIds?: string[]
 }) {
   const [open, setOpen] = useState(Boolean(embedded))
   const [enrolledIds, setEnrolledIds] = useState<string[]>(initialEnrolledIds ?? [])
-  const [pick, setPick] = useState('')
+  const [query, setQuery] = useState('')
   const [loaded, setLoaded] = useState(Boolean(initialEnrolledIds))
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -64,32 +65,28 @@ export default function SectionRoster({
   }, [open, sectionId, initialEnrolledIds])
 
   const nameById = new Map(students.map((s) => [s.id, s.name]))
-  const available = students.filter((s) => !enrolledIds.includes(s.id))
+  // 搜索 + 复选框取代原先的「下拉选一个 + 点添加」：勾选即时 enrollStudent，取消勾选即时
+  // unenrollStudent，不再需要一个单独的「已在读名单 + 移除按钮」区块（Figma RecordPicker 同款
+  // 交互，但沿用我们原有的「每次立即调一次 Server Action」语义，没有搬它的分页/批量选择/暂存保存）。
+  const filtered = useMemo(
+    () => students.filter((s) => s.name.toLowerCase().includes(query.trim().toLowerCase())),
+    [students, query],
+  )
 
-  function add() {
-    if (!pick) return
+  function toggle(studentId: string, checked: boolean) {
     setError(null)
     startTransition(async () => {
       try {
-        await enrollStudent({ studentId: pick, sectionId })
-        setEnrolledIds((prev) => [...prev, pick])
-        setPick('')
+        if (checked) {
+          await enrollStudent({ studentId, sectionId })
+          setEnrolledIds((prev) => [...prev, studentId])
+        } else {
+          await unenrollStudent({ studentId, sectionId })
+          setEnrolledIds((prev) => prev.filter((id) => id !== studentId))
+        }
         router.refresh()
       } catch (e) {
-        setError(e instanceof Error ? e.message : '添加失败')
-      }
-    })
-  }
-
-  function remove(studentId: string) {
-    setError(null)
-    startTransition(async () => {
-      try {
-        await unenrollStudent({ studentId, sectionId })
-        setEnrolledIds((prev) => prev.filter((id) => id !== studentId))
-        router.refresh()
-      } catch (e) {
-        setError(e instanceof Error ? e.message : '移除失败')
+        setError(e instanceof Error ? e.message : checked ? '添加失败' : '移除失败')
       }
     })
   }
@@ -119,40 +116,48 @@ export default function SectionRoster({
         )}
       </div>
       {!loaded && <p className="text-ink-subtle text-xs">加载中…</p>}
-      {loaded && enrolledIds.length === 0 && (
-        <p className="text-ink-subtle text-xs">暂无在读学生</p>
-      )}
-      <ul className="flex flex-col gap-1">
-        {enrolledIds.map((id) => (
-          <li key={id} className="text-ink-muted flex items-center justify-between text-xs">
-            <span>{nameById.get(id) ?? id}</span>
-            {!readOnly && (
-              <Button variant="critical" disabled={pending} onClick={() => remove(id)}>
-                移除
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {!readOnly && (
-        <div className="flex gap-2">
-          <Select
-            aria-label="选择学生"
-            className="flex-1"
-            value={pick}
-            onChange={(e) => setPick(e.target.value)}
-          >
-            <option value="">选择学生…</option>
-            {available.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
+      {loaded && readOnly && (
+        <>
+          {enrolledIds.length === 0 && <p className="text-ink-subtle text-xs">暂无在读学生</p>}
+          <ul className="flex flex-col gap-1">
+            {enrolledIds.map((id) => (
+              <li key={id} className="text-ink-muted text-xs">
+                {nameById.get(id) ?? id}
+              </li>
             ))}
-          </Select>
-          <Button disabled={pending || !pick} onClick={add}>
-            添加
-          </Button>
-        </div>
+          </ul>
+        </>
+      )}
+      {loaded && !readOnly && (
+        <>
+          <Input
+            type="search"
+            aria-label="搜索学生"
+            placeholder="搜索学生姓名…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <ul className="divide-line flex max-h-56 flex-col divide-y overflow-y-auto">
+            {filtered.map((s) => {
+              const checked = enrolledIds.includes(s.id)
+              return (
+                <li key={s.id} className="py-1">
+                  <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      className="accent-brand size-4 shrink-0"
+                      checked={checked}
+                      disabled={pending}
+                      onChange={(e) => toggle(s.id, e.target.checked)}
+                    />
+                    <span className="text-ink-muted">{s.name}</span>
+                  </label>
+                </li>
+              )
+            })}
+            {filtered.length === 0 && <li className="text-ink-subtle py-2 text-xs">无匹配学生</li>}
+          </ul>
+        </>
       )}
       {error && <p className="text-critical text-xs">{error}</p>}
     </div>

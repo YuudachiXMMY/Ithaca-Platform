@@ -71,29 +71,24 @@ test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复�
     await expect(dialog.getByText(/已生成 \d+ 节课/)).toBeVisible({ timeout: 15_000 })
   })
 
-  test('管理学生：从「选择学生…」下拉选中已有学生 → 添加，花名册计数与姓名更新', async ({
-    page,
-    seed,
-  }) => {
+  test('管理学生：搜索学生姓名并勾选 → 花名册计数与姓名更新', async ({ page, seed }) => {
     await page.goto('/dashboard/courses')
     const card = courseCard(page)
 
     // Figma redesign 把「管理学生」收进了点班级名称才弹出的班级详情窗口——班级名称直接是课程卡片上
     // 的一个按钮（像 Figma 一样，不用先点「管理班级」再从列表里选）。SectionRoster 以 embedded 形式
-    // 直接展开，不用再点一次「管理学生」。详情窗口里还有「教师/助教」面板，也有一个同名「添加」
-    // 按钮——按 DOM 顺序（学生花名册在前）用 .first() 取花名册的那个。
+    // 直接展开，不用再点一次「管理学生」。
     await card.getByRole('button', { name: sectionName }).click()
     const dialog = page.getByRole('dialog')
 
-    // Pick seeded student A — active and not yet enrolled in this brand-new section, so it's offered.
-    await dialog
-      .getByRole('combobox', { name: '选择学生' })
-      .selectOption({ label: seed.studentA.name })
-    await dialog.getByRole('button', { name: '添加', exact: true }).first().click()
+    // 原先的「下拉选一个 + 点添加」换成了搜索 + 复选框：勾选即时 enrollStudent，不再有单独的
+    // 「添加」按钮。先按姓名搜索缩小列表，避免候选名单很长时误中同名前缀。
+    await dialog.getByRole('searchbox', { name: '搜索学生' }).fill(seed.studentA.name)
+    await dialog.getByRole('checkbox', { name: seed.studentA.name }).check()
 
     // Roster count reflects the enrollment and the student's name shows in the in-读 list.
     await expect(dialog.getByText(`在读学生 1/${CAPACITY}`)).toBeVisible()
-    await expect(dialog.getByText(seed.studentA.name)).toBeVisible()
+    await expect(dialog.getByRole('checkbox', { name: seed.studentA.name })).toBeChecked()
   })
 
   test('归档与恢复课程：编辑 → 归档 → 卡片内恢复', async ({ page }) => {
