@@ -37,7 +37,7 @@ export function buildDashboardNav({
   // 收进默认收起的二级菜单会破坏 dashboard/smoke.spec.ts 对这两个链接的直接断言。
   primary.push(
     { href: '/dashboard/teach', label: '教务工作台', icon: GraduationCap, activeMatch: 'prefix' },
-    { href: '/dashboard/courses', label: '课程', icon: BookOpen, muted: true },
+    { href: '/dashboard/courses', label: '课程&班级管理', icon: BookOpen, muted: true },
     { href: '/dashboard/reports', label: '报告', icon: FileText, muted: true },
     {
       href: '/dashboard/reschedule',

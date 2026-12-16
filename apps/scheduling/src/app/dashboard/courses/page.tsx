@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BookOpen } from 'lucide-react'
 import { requireAuthContext } from '@/auth/context'
 import { requirePagePermission, can } from '@/auth/authorize'
 import { requireAdminCapabilityPage } from '@/auth/admin-capability-gate'
@@ -10,7 +11,6 @@ import CourseForm from './course-form'
 import SectionForm from './section-form'
 import SectionRoster from './section-roster'
 import CourseRestore from './course-restore'
-import { CourseStatusTabs } from './course-status-tabs'
 import { Heading } from '@/components/ui/heading'
 import { Panel } from '@/components/ui/panel'
 import { Badge } from '@/components/ui/badge'
@@ -42,113 +42,19 @@ export default async function CoursesPage() {
     activeCourses.some((c) => c.id === s.courseId),
   ).length
 
-  const activeList = (
-    <div className="flex flex-col gap-4">
-      {activeCourses.length === 0 && (
-        <p className="text-ink-subtle text-sm">暂无课程，先创建一个课程模板。</p>
-      )}
-      {activeCourses.map((c) => {
-        const courseSections = sections.filter((s) => s.courseId === c.id)
-        return (
-          <Panel key={c.id} className="p-4">
-            <div className="mb-2 flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-ink text-sm font-semibold">{c.title}</h3>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <Badge>{c.subject ?? '—'}</Badge>
-                  <Badge>{c.level ?? '—'}</Badge>
-                  <Badge>默认 {c.defaultDurationMinutes} 分钟</Badge>
-                </div>
-              </div>
-              {canUpdate && <CourseForm course={c} />}
-            </div>
-            <ul className="mb-3 flex flex-col gap-2">
-              {courseSections.map((s) => (
-                <li
-                  key={s.id}
-                  className="border-line text-ink-muted flex flex-col gap-2 rounded-sm border p-2 text-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
-                      <span className="text-ink font-medium">{s.name ?? '（未命名班级）'}</span>
-                      <Badge>{s.rrule ?? '无重复'}</Badge>
-                      <Badge>{s.capacity} 人</Badge>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {canUpdate && (
-                        <SectionForm
-                          courseId={c.id}
-                          defaultTeacherId={ctx.userId}
-                          section={s}
-                          teachers={teachers}
-                          canAssignTeacher={canAssignTeacher}
-                        />
-                      )}
-                      <SectionRoster
-                        sectionId={s.id}
-                        capacity={s.capacity}
-                        students={studentOptions}
-                        readOnly={!canUpdate}
-                      />
-                      <a
-                        href={`/api/export/section/${s.id}`}
-                        className="border-line-strong text-ink-muted hover:bg-brand-50 shrink-0 rounded-sm border px-2 py-1"
-                      >
-                        批量导出(ZIP)
-                      </a>
-                    </div>
-                  </div>
-                </li>
-              ))}
-              {courseSections.length === 0 && <li className="text-ink-subtle text-xs">暂无班级</li>}
-            </ul>
-            {canCreate && (
-              <SectionForm
-                courseId={c.id}
-                defaultTeacherId={ctx.userId}
-                teachers={teachers}
-                canAssignTeacher={canAssignTeacher}
-              />
-            )}
-          </Panel>
-        )
-      })}
-    </div>
-  )
-
-  // 多教师改造: the archived block is a management-only area — its sole control is CourseRestore, which
-  // requires course:update. Only rendered for canUpdate actors via the tabs below, so a section-scoped
-  // teacher/assistant never sees a dead restore button that always fails server-side authorization.
-  const archivedList = (
-    <div className="flex flex-col gap-2">
-      {archivedCourses.length === 0 ? (
-        <p className="text-ink-subtle text-sm">暂无已归档课程。</p>
-      ) : (
-        <ul className="border-line divide-line divide-y rounded-md border">
-          {archivedCourses.map((c) => (
-            <li
-              key={c.id}
-              className="text-ink-muted flex items-center justify-between px-4 py-3 text-sm"
-            >
-              <span className="flex flex-wrap items-center gap-2">
-                {c.title}
-                <Badge>{c.subject ?? '—'}</Badge>
-                <Badge>{c.level ?? '—'}</Badge>
-              </span>
-              <CourseRestore courseId={c.id} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
+  // Figma redesign（/#super_admin/courses 的 AdminConsole「courses」视图）把在读/已归档合并进同一张
+  // 课程网格，用卡片上的状态 Badge 区分，而不是两段纵向堆叠或 tab 切换。teacher/assistant 本来就看不
+  // 到归档课程（canUpdate 门控），这里只是 admin 视角下的呈现方式变了，权限语义完全不变。
+  const visibleCourses = canUpdate ? courses : activeCourses
 
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-brand mb-2 text-xs font-semibold">课程与班级管理</p>
-          <Heading level={2}>课程</Heading>
+          <p className="text-brand mb-2 font-mono text-xs font-semibold tracking-widest">
+            课程与班级
+          </p>
+          <Heading level={2}>课程&班级管理</Heading>
           <p className="text-ink-muted mt-1 max-w-2xl text-sm">
             维护课程模板、班级时段与容量，花名册与教师分配都在这里完成。
           </p>
@@ -176,15 +82,97 @@ export default async function CoursesPage() {
         <span className="text-ink shrink-0 font-medium">前往教务工作台 →</span>
       </Link>
       {canCreate && <CourseForm />}
-      {canUpdate ? (
-        <CourseStatusTabs
-          activeContent={activeList}
-          archivedContent={archivedList}
-          archivedCount={archivedCourses.length}
-        />
-      ) : (
-        activeList
-      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {visibleCourses.length === 0 && (
+          <p className="text-ink-subtle text-sm">暂无课程，先创建一个课程模板。</p>
+        )}
+        {visibleCourses.map((c) => {
+          const courseSections = sections.filter((s) => s.courseId === c.id)
+          return (
+            <Panel key={c.id} className="relative overflow-hidden p-4">
+              <div className="bg-brand-gradient absolute inset-y-0 left-0 w-1" />
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div className="flex items-start gap-3">
+                  <span className="bg-brand-50 text-brand flex size-9 shrink-0 items-center justify-center rounded-md">
+                    <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-brand text-xs font-semibold tracking-wide">
+                      {[c.subject, c.level].filter(Boolean).join(' · ') || '—'}
+                    </p>
+                    <h3 className="text-ink text-sm font-semibold">{c.title}</h3>
+                    <p className="text-ink-subtle text-xs">默认 {c.defaultDurationMinutes} 分钟</p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <Badge tone={c.isArchived ? 'neutral' : 'success'}>
+                    {c.isArchived ? '已归档' : '在读'}
+                  </Badge>
+                  {canUpdate &&
+                    (c.isArchived ? <CourseRestore courseId={c.id} /> : <CourseForm course={c} />)}
+                </div>
+              </div>
+              <ul className="border-line divide-line mb-3 flex flex-col divide-y border-y">
+                {courseSections.map((s) => (
+                  <li
+                    key={s.id}
+                    className="text-ink-muted flex flex-col gap-2 py-2 text-xs first:pt-0 last:pb-0"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+                        <span className="text-ink font-medium">{s.name ?? '（未命名班级）'}</span>
+                        <Badge>{s.rrule ?? '无重复'}</Badge>
+                        <Badge>{s.capacity} 人</Badge>
+                      </div>
+                      {/* 归档课程的班级仅展示信息，不提供编辑/花名册/导出——沿用改造前「已归档课程不可
+                          操作班级」的权限语义，只是现在和在读课程共享同一张卡片，而不是完全不渲染班级列表。 */}
+                      {!c.isArchived && (
+                        <div className="flex shrink-0 items-center gap-2">
+                          {canUpdate && (
+                            <SectionForm
+                              courseId={c.id}
+                              defaultTeacherId={ctx.userId}
+                              section={s}
+                              teachers={teachers}
+                              canAssignTeacher={canAssignTeacher}
+                            />
+                          )}
+                          <SectionRoster
+                            sectionId={s.id}
+                            capacity={s.capacity}
+                            students={studentOptions}
+                            readOnly={!canUpdate}
+                          />
+                          <a
+                            href={`/api/export/section/${s.id}`}
+                            className="border-line-strong text-ink-muted hover:bg-brand-50 shrink-0 rounded-sm border px-2 py-1"
+                          >
+                            批量导出(ZIP)
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+                {courseSections.length === 0 && (
+                  <li className="text-ink-subtle py-2 text-xs">暂无班级</li>
+                )}
+              </ul>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-ink-subtle text-xs">{courseSections.length} 个班级</span>
+                {!c.isArchived && canCreate && (
+                  <SectionForm
+                    courseId={c.id}
+                    defaultTeacherId={ctx.userId}
+                    teachers={teachers}
+                    canAssignTeacher={canAssignTeacher}
+                  />
+                )}
+              </div>
+            </Panel>
+          )
+        })}
+      </div>
     </section>
   )
 }
