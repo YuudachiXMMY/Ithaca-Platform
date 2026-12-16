@@ -7,7 +7,15 @@ import { archiveSection } from '@/app/dashboard/courses/actions'
 import InlineConfirm from '@/app/dashboard/_components/inline-confirm'
 import { useFlash } from '@/app/dashboard/_components/use-flash'
 
-export default function SectionDangerZone({ sectionId }: { sectionId: string }) {
+export default function SectionDangerZone({
+  sectionId,
+  onArchived,
+}: {
+  sectionId: string
+  // 归档成功后默认跳回教务工作台根路径（原始调用方 [sectionId] 工作台：班级从侧栏消失，总要导航去
+  // 某处）。课程页「管理班级」弹窗复用本组件时传入替代回调，避免把用户整页带离 /dashboard/courses。
+  onArchived?: () => void
+}) {
   const [pending, startTransition] = useTransition()
   const router = useRouter()
   const { flash, show } = useFlash()
@@ -78,7 +86,11 @@ export default function SectionDangerZone({ sectionId }: { sectionId: string }) 
                     setErr(res.error)
                     return
                   }
-                  router.push('/dashboard/teach')
+                  if (onArchived) {
+                    onArchived()
+                  } else {
+                    router.push('/dashboard/teach')
+                  }
                   router.refresh()
                 } catch (e) {
                   setErr(e instanceof Error ? e.message : '归档失败')

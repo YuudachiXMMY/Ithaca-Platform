@@ -5,12 +5,12 @@ import { requirePagePermission, can } from '@/auth/authorize'
 import { requireAdminCapabilityPage } from '@/auth/admin-capability-gate'
 import { isWholeTenantActor } from '@/auth/scope'
 import { listCourses, listSections } from './actions'
-import { listTeachers } from './data'
+import { listTeachers, listAssignableTeachers } from './data'
+import { listSectionTeachers, type SectionTeacherRow } from './section-teacher-actions'
 import { listStudents } from '../students/actions'
 import CourseForm from './course-form'
-import SectionForm from './section-form'
-import SectionRoster from './section-roster'
 import CourseRestore from './course-restore'
+import CourseClassesDialog from './course-classes-dialog'
 import { Heading } from '@/components/ui/heading'
 import { Panel } from '@/components/ui/panel'
 import { Badge } from '@/components/ui/badge'
@@ -25,12 +25,20 @@ export default async function CoursesPage() {
   // reaches this page (course:list) but sees it READ-ONLY — no create/edit forms, roster view-only.
   const canCreate = can(ctx.role, { course: ['create'] })
   const canUpdate = can(ctx.role, { course: ['update'] })
-  const [courses, sections, students, teachers] = await Promise.all([
+  const [courses, sections, students, teachers, assignableTeachers] = await Promise.all([
     listCourses(),
     listSections(),
     listStudents(),
     canAssignTeacher ? listTeachers(ctx) : Promise.resolve([]),
+    // 多教师/助教分配面板（搬进「管理班级」弹窗，原先只有教务工作台的「设置」tab 有）只有 owner/admin
+    // 能编辑，候选人只需查一次，所有班级共用。
+    canUpdate ? listAssignableTeachers(ctx) : Promise.resolve([]),
   ])
+  // 每个班级当前的教师/助教——同样是搬进弹窗的新功能，所有视角都要看（只读或可编辑），故不按
+  // canUpdate 门控查询本身，只门控弹窗里能不能编辑。
+  const sectionTeachersById: Record<string, SectionTeacherRow[]> = Object.fromEntries(
+    await Promise.all(sections.map(async (s) => [s.id, await listSectionTeachers(s.id)] as const)),
+  )
   const activeCourses = courses.filter((c) => !c.isArchived)
   const archivedCourses = courses.filter((c) => c.isArchived)
   const studentOptions = students
@@ -112,63 +120,44 @@ export default async function CoursesPage() {
                     (c.isArchived ? <CourseRestore courseId={c.id} /> : <CourseForm course={c} />)}
                 </div>
               </div>
-              <ul className="border-line divide-line mb-3 flex flex-col divide-y border-y">
-                {courseSections.map((s) => (
-                  <li
-                    key={s.id}
-                    className="text-ink-muted flex flex-col gap-2 py-2 text-xs first:pt-0 last:pb-0"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
-                        <span className="text-ink font-medium">{s.name ?? '（未命名班级）'}</span>
-                        <Badge>{s.rrule ?? '无重复'}</Badge>
-                        <Badge>{s.capacity} 人</Badge>
-                      </div>
-                      {/* 归档课程的班级仅展示信息，不提供编辑/花名册/导出——沿用改造前「已归档课程不可
-                          操作班级」的权限语义，只是现在和在读课程共享同一张卡片，而不是完全不渲染班级列表。 */}
-                      {!c.isArchived && (
-                        <div className="flex shrink-0 items-center gap-2">
-                          {canUpdate && (
-                            <SectionForm
-                              courseId={c.id}
-                              defaultTeacherId={ctx.userId}
-                              section={s}
-                              teachers={teachers}
-                              canAssignTeacher={canAssignTeacher}
-                            />
-                          )}
-                          <SectionRoster
-                            sectionId={s.id}
-                            capacity={s.capacity}
-                            students={studentOptions}
-                            readOnly={!canUpdate}
-                          />
-                          <a
-                            href={`/api/export/section/${s.id}`}
-                            className="border-line-strong text-ink-muted hover:bg-brand-50 shrink-0 rounded-sm border px-2 py-1"
-                          >
-                            批量导出(ZIP)
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-                {courseSections.length === 0 && (
-                  <li className="text-ink-subtle py-2 text-xs">暂无班级</li>
-                )}
-              </ul>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-ink-subtle text-xs">{courseSections.length} 个班级</span>
-                {!c.isArchived && canCreate && (
-                  <SectionForm
+              {/* 归档课程的班级仅展示信息，不提供任何操作入口——沿用改造前「已归档课程不可操作班级」的
+                  权限语义，只是现在和在读课程共享同一张卡片，而不是完全不渲染班级列表。 */}
+              {c.isArchived ? (
+                <ul className="border-line divide-line flex flex-col divide-y border-y">
+                  {courseSections.map((s) => (
+                    <li
+                      key={s.id}
+                      className="text-ink-muted flex flex-wrap items-center gap-1.5 py-2 text-xs tabular-nums first:pt-0 last:pb-0"
+                    >
+                      <span className="text-ink font-medium">{s.name ?? '（未命名班级）'}</span>
+                      <Badge>{s.rrule ?? '无重复'}</Badge>
+                      <Badge>{s.capacity} 人</Badge>
+                    </li>
+                  ))}
+                  {courseSections.length === 0 && (
+                    <li className="text-ink-subtle py-2 text-xs">暂无班级</li>
+                  )}
+                </ul>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-ink-subtle text-xs">{courseSections.length} 个班级</span>
+                  <CourseClassesDialog
                     courseId={c.id}
+                    courseTitle={c.title}
+                    sections={courseSections}
+                    sectionTeachers={Object.fromEntries(
+                      courseSections.map((s) => [s.id, sectionTeachersById[s.id] ?? []]),
+                    )}
                     defaultTeacherId={ctx.userId}
                     teachers={teachers}
                     canAssignTeacher={canAssignTeacher}
+                    assignableTeachers={assignableTeachers}
+                    students={studentOptions}
+                    canCreate={canCreate}
+                    canUpdate={canUpdate}
                   />
-                )}
-              </div>
+                </div>
+              )}
             </Panel>
           )
         })}
