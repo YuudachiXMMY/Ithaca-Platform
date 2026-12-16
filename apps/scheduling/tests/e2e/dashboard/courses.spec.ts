@@ -29,7 +29,7 @@ function todayISODate(): string {
 test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复）', () => {
   test('创建课程：顶部表单填写唯一名称 → 添加课程，课程卡片出现', async ({ page }) => {
     await page.goto('/dashboard/courses')
-    await expect(page.getByRole('heading', { name: '课程', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '课程&班级管理', exact: true })).toBeVisible()
 
     // On a fresh page only the top create form is open (existing courses collapse to an 编辑 button),
     // so the placeholder + 添加课程 button are unique.
@@ -86,7 +86,7 @@ test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复�
     await expect(row.getByText(seed.studentA.name)).toBeVisible()
   })
 
-  test('归档与恢复课程：编辑 → 归档进入「已归档」tab → 恢复回「在读课程」tab', async ({ page }) => {
+  test('归档与恢复课程：编辑 → 归档 → 卡片内恢复', async ({ page }) => {
     // archiveCourse/restoreCourse are plain Server Actions today (no window.confirm), but AUTHORING
     // lists archive under confirm-driven flows — register an accept handler defensively so this can't
     // hang if a confirm is ever added.
@@ -100,19 +100,13 @@ test.describe.serial('课程管理（课程 / 班级 / 花名册 / 归档恢复�
     await card.locator('div.mb-2').getByRole('button', { name: '编辑' }).click()
     await card.getByRole('button', { name: '归档' }).click()
 
-    // Figma redesign（见 course-status-tabs.tsx）把在读/已归档从两段纵向堆叠改成了 tab 切换 ——
-    // 归档后课程卡从「在读课程」tab 消失，要切到「已归档」才看得到它和它的 恢复 按钮。tab 的
-    // 可访问名带计数（如「已归档（2）」），用正则避免因计数变化而断言失配。
-    await page.getByRole('tab', { name: /已归档/ }).click()
-    const archivedRow = page.locator('li').filter({ hasText: courseTitle })
-    await expect(archivedRow.getByRole('button', { name: '恢复', exact: true })).toBeVisible()
+    // Figma redesign（AdminConsole 的 courses 视图）把在读/已归档合并进同一张网格，用卡片头部的状态
+    // Badge + 恢复按钮区分，不再是 tab 切换——课程卡始终是同一个 `section.p-4`，归档后不会消失，
+    // 只是头部的 编辑 换成了 恢复。
+    await expect(card.getByText('已归档', { exact: true })).toBeVisible()
+    await card.locator('div.mb-2').getByRole('button', { name: '恢复', exact: true }).click()
 
-    await archivedRow.getByRole('button', { name: '恢复', exact: true }).click()
-
-    // 恢复后课程回到「在读课程」，但 tab 选中状态是纯客户端 state，router.refresh() 不会把它
-    // 重置回「在读课程」——必须手动切回去，否则活跃卡片的 heading 仍藏在 hidden 的 tab 面板里。
-    await page.getByRole('tab', { name: '在读课程' }).click()
-    await expect(page.getByRole('heading', { name: courseTitle, exact: true })).toBeVisible()
-    await expect(page.locator('li').filter({ hasText: courseTitle })).toHaveCount(0)
+    await expect(card.locator('div.mb-2').getByRole('button', { name: '编辑' })).toBeVisible()
+    await expect(card.getByText('已归档', { exact: true })).toHaveCount(0)
   })
 })
