@@ -20,7 +20,10 @@ export interface NotesFilterOption {
 }
 
 // 按班级 + 单节课 + 搜索框文本筛选，三者取交集；每一维皆为空时不收窄。
-export function filterNotes(notes: PortalLessonNote[], state: NotesFilterState): PortalLessonNote[] {
+export function filterNotes(
+  notes: PortalLessonNote[],
+  state: NotesFilterState,
+): PortalLessonNote[] {
   const { sectionId, lessonId, query = '' } = state
   const q = query.trim().toLowerCase()
   return notes.filter(
@@ -46,10 +49,7 @@ export function sectionOptions(notes: PortalLessonNote[]): NotesFilterOption[] {
 
 // 「按单节课(session)」下拉选项：先按当前所选班级收敛（未选班级则全部），再按 lessonId 去重，各带数量徽标。
 // label = 「课程名 · 班级名 · 日期」以消歧；同一班级内按日期倒序（最近课节在前，与列表主排序一致）。
-export function sessionOptions(
-  notes: PortalLessonNote[],
-  sectionId: string,
-): NotesFilterOption[] {
+export function sessionOptions(notes: PortalLessonNote[], sectionId: string): NotesFilterOption[] {
   const scoped = sectionId ? notes.filter((n) => n.sectionId === sectionId) : notes
   const count = new Map<string, number>()
   const meta = new Map<string, { label: string; date: string }>()
