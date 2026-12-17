@@ -51,9 +51,6 @@ export const updatePopupSchema = z.object({
   displayRules: z.string().max(2000, '展示规则过长').optional().nullable(),
 })
 
-export type CreatePopupInput = z.infer<typeof createPopupSchema>
-export type UpdatePopupInput = z.infer<typeof updatePopupSchema>
-
 // ── 邮件群发 ────────────────────────────────────────────────────────────────────────────────
 export const createCampaignSchema = z.object({
   subject: z.string().min(1, '主题不能为空').max(300, '主题过长'),
@@ -89,9 +86,6 @@ export const siteSubscribeSchema = z.object({
   email: z.email().max(320),
   name: z.string().max(200).optional().nullable(),
 })
-
-export type SiteContactInput = z.infer<typeof siteContactSchema>
-export type SiteSubscribeInput = z.infer<typeof siteSubscribeSchema>
 
 // subscribe 的三态结果。官网靠这个判别式还原它原来的行为:
 //   created        → 发欢迎信(只有真正插入的那一方发，避免并发重复发信)
