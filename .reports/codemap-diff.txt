@@ -1,0 +1,36 @@
+Codemap scan — 2026-12-16
+=========================
+
+Status: INITIAL GENERATION (no prior docs/CODEMAPS/*.md existed — no diff to compute)
+
+Files created:
+  docs/CODEMAPS/architecture.md
+  docs/CODEMAPS/backend.md
+  docs/CODEMAPS/frontend.md
+  docs/CODEMAPS/data.md
+  docs/CODEMAPS/dependencies.md
+
+Scan basis:
+  - .codegraph/ index (677 files) via codegraph_explore for call-graph/relationship spot checks
+  - Direct filesystem scan (find/ls) of apps/web/src/routes, apps/scheduling/src/app,
+    apps/scheduling/src/db/schema, apps/scheduling/drizzle, both apps' package.json deps
+  - Existing root AGENTS.md / CLAUDE.md and app-level CLAUDE.md for architecture decisions
+    already documented there (cross-app contract, tenant isolation, stateless web app)
+
+Counts observed:
+  - apps/web routes: 29 (+page.svelte / +server.ts)
+  - apps/scheduling pages: 29 page.tsx, 15 route.ts (API)
+  - apps/scheduling db schema files: 23 (incl. _helpers, enums, relations — not all are tables)
+  - apps/scheduling drizzle migrations: 33 (latest: 0032_admin_capability_access_audit_enums.sql)
+
+Architecture notes captured (not purely derivable from a shallow file listing):
+  - web is fully stateless (no DB/Prisma/Better Auth) since commit 552a31c (2026-10-10)
+  - web <-> scheduling contract has asymmetric failure semantics (hard-fail writes, soft-degrade
+    popup reads) — intentional, documented in AGENTS.md
+  - tenant isolation is two-layered (forTenant() + Postgres RLS via app_rt role); scripts/tests
+    use @/db/admin (BYPASSRLS) and fail silently (empty rows) rather than erroring
+  - site.ts tables are a deliberate allowlisted exception to the tenant model (no tenant_id)
+  - ADR 0001 (scheduling) is superseded/wrong; 0003 is current — codemaps point to 0003 only
+
+Staleness warnings: none — this is the first run, nothing to compare against.
+No prior docs/CODEMAPS/ or .reports/codemap-diff.txt found at scan start.
