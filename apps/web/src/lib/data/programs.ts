@@ -1,4 +1,4 @@
-export type ProgramSpan = 'featured' | 'medium' | 'compact';
+type ProgramSpan = 'featured' | 'medium' | 'compact';
 
 export interface ProgramCard {
 	/** Card id — also the message-key suffix: programs_index_cards_<id>_{title,tag,description}. */

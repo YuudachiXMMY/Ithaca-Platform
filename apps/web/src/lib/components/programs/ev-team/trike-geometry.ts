@@ -34,8 +34,8 @@
    one rung darker than the ground grid's --rule-strong in EVSceneContents, so
    the frame stays separable from the floor. */
 export const BRAND = '#0B6E70';
-export const BRAND_DIM = '#5B6575';
-export const BRAND_GLOW = '#075355';
+const BRAND_DIM = '#5B6575';
+const BRAND_GLOW = '#075355';
 
 type V3 = [number, number, number];
 
@@ -463,7 +463,7 @@ export function buildTrikeLines(): TrikeLine[] {
 /* Floating particles (verbatim EVModel3D.tsx:354-390)                 */
 /* ------------------------------------------------------------------ */
 
-export const PARTICLE_COUNT = 120;
+const PARTICLE_COUNT = 120;
 
 /** Flat `Float32Array` of `count × 3` randomized particle positions. */
 export function buildParticlePositions(count = PARTICLE_COUNT): Float32Array {

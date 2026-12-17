@@ -19,7 +19,7 @@ const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverif
 /** A Cloudflare outage must not take the enquiry form down; 5s then fall through. */
 const VERIFY_TIMEOUT_MS = 5_000;
 
-export const isTurnstileConfigured = Boolean(SECRET_KEY);
+const isTurnstileConfigured = Boolean(SECRET_KEY);
 
 if (!isTurnstileConfigured) {
 	console.warn('[turnstile] TURNSTILE_SECRET_KEY unset — bot verification is SKIPPED.');

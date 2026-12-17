@@ -16,7 +16,7 @@ import type { SeasonDuration, SeasonTerm } from '$lib/seasons';
  */
 
 /** `9 months` / `9 个月` — the long form, used wherever there is room for a sentence. */
-export function seasonLength(duration: SeasonDuration | null): string | null {
+function seasonLength(duration: SeasonDuration | null): string | null {
 	if (!duration) return null;
 	return duration.unit === 'week'
 		? m.season_lengthWeeks({ count: duration.value })
@@ -29,7 +29,7 @@ export function seasonLength(duration: SeasonDuration | null): string | null {
  * A separate message rather than a truncation of the long form: English abbreviates ("mo", "wk")
  * and Chinese does not, and there is no way to abbreviate `个月` that a reader would accept.
  */
-export function seasonLengthShort(duration: SeasonDuration | null): string | null {
+function seasonLengthShort(duration: SeasonDuration | null): string | null {
 	if (!duration) return null;
 	return duration.unit === 'week'
 		? m.season_lengthWeeksShort({ count: duration.value })

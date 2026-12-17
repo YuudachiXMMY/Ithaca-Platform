@@ -82,7 +82,7 @@ export const ogLocaleAlternate = (locale: 'en' | 'zh') => OG_LOCALE[locale === '
  * `cards.test.ts` fails when a public route has no row, so the fallback is a safety net and not
  * the working path.
  */
-export function ogImageFor(url: URL, locale: 'en' | 'zh' = getLocale()) {
+function ogImageFor(url: URL, locale: 'en' | 'zh' = getLocale()) {
 	const path = deLocalizeUrl(url).pathname;
 	const card = ogCardFor(path);
 	if (!card) return { url: SITE.url + SITE.ogImage, alt: SITE.name };

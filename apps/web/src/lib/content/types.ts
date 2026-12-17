@@ -24,7 +24,7 @@
  */
 
 export type Locale = 'en' | 'zh';
-export type Localized<T = string> = Record<Locale, T>;
+type Localized<T = string> = Record<Locale, T>;
 
 export interface Media {
 	src: string;
@@ -34,7 +34,7 @@ export interface Media {
 	credit?: string;
 }
 
-export interface VimeoRef {
+interface VimeoRef {
 	id: string;
 	title: Localized;
 	/**
