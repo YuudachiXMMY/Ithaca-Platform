@@ -23,7 +23,11 @@ export default defineConfig({
 	// A stray `test.only` must not silently shrink the CI suite.
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
-	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
+	// junit matches apps/scheduling/playwright.config.ts's output path, so a future CI dashboard
+	// can aggregate both apps' e2e results from the same relative location.
+	reporter: process.env.CI
+		? [['github'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]]
+		: [['list']],
 
 	// NOTE: there is deliberately no `timeout` override here. Raising it was tried and was the
 	// wrong answer: the two tests that blew the 30s default were the only two using

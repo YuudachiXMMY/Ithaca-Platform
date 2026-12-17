@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { HeaderHarness } from './pages/header.page';
 
 /**
  * The one path the redesign exists to enable, walked end to end.
@@ -73,7 +74,22 @@ test.describe('the admissions funnel, on a phone', () => {
 	// 390x844 — an iPhone 13/14 in portrait, the shape the WeChat in-app browser hands us.
 	test.use({ viewport: { width: 390, height: 844 } });
 
+	// Same fix as smoke.spec.ts's stubPopups, needed here for the same reason: `shot()` below
+	// waits for `networkidle`, and PopupBanner's fetch of this endpoint is the one request on
+	// these pages whose latency depends on an upstream this suite does not control. It happens
+	// not to hang today — CI leaves COURSE_SCHEDULING_API_URL unset, so popup-cache.ts short-circuits
+	// before making any call — but that is a property of the CI env, not of this test, and is
+	// exactly the coincidence that let the two networkidle hangs in smoke.spec.ts ship unnoticed
+	// until CI's timeout budget caught them. Stubbing removes the dependency instead of relying on
+	// today's env staying unconfigured.
+	async function stubPopups(page: Page) {
+		await page.route('**/api/popups/active', (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
+		);
+	}
+
 	test.beforeEach(async ({ page }) => {
+		await stubPopups(page);
 		// Keep the real gtag.js out so the inline stub stays the only writer and the transcript
 		// is complete rather than partly shipped off to Google.
 		await page.route('**://*.googletagmanager.com/**', (route) => route.abort());
@@ -227,11 +243,7 @@ test.describe('the admissions funnel, on a phone', () => {
 		// since the 2026-11 revamp: Student Life left the nav, and Results is the same kind of
 		// claim as About (the plan wanted it in the bar; it does not fit beside the Admissions CTA
 		// — see `src/lib/data/nav.ts`).
-		await page.locator('header button[aria-expanded]').first().click();
-		const drawer = page
-			.getByRole('navigation')
-			.filter({ has: page.locator('ul') })
-			.last();
+		const drawer = await new HeaderHarness(page).openDrawer();
 		await expect(drawer.locator('a[href="/zh/admissions"]')).toBeVisible();
 
 		// The group row is a BUTTON, not a link — tapping it expands rather than navigates — so it is
