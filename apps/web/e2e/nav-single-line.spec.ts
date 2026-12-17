@@ -66,21 +66,25 @@ for (const locale of ['en', 'zh'] as const) {
 		// it is a second, independent fit. Both have to hold.
 		for (const width of [1024, 1280]) {
 			await page.setViewportSize({ width, height: 900 });
-			// The header animates height over 500ms on scroll state; settle before measuring.
-			await page.waitForTimeout(600);
-			const actual = await barMetrics(page);
+			// The header animates height over 500ms on scroll state, which the resize can also
+			// retrigger. `toPass` retries the whole block — height AND slack — instead of a fixed
+			// wait, so it resolves as soon as the animation actually finishes and still tolerates a
+			// slower CI run, without losing the per-group failure messages a flat expect.poll would.
+			await expect(async () => {
+				const actual = await barMetrics(page);
 
-			for (const [index, group] of actual.entries()) {
-				expect(
-					group.height,
-					`${group.label} nav is ${group.height}px at ${width}px but ${roomy[index].height}px with room — a label wrapped`
-				).toBe(roomy[index].height);
+				for (const [index, group] of actual.entries()) {
+					expect(
+						group.height,
+						`${group.label} nav is ${group.height}px at ${width}px but ${roomy[index].height}px with room — a label wrapped`
+					).toBe(roomy[index].height);
 
-				expect(
-					group.slack,
-					`${group.label} nav overflows its grid column at ${width}px by ${-group.slack}px`
-				).toBeGreaterThanOrEqual(0);
-			}
+					expect(
+						group.slack,
+						`${group.label} nav overflows its grid column at ${width}px by ${-group.slack}px`
+					).toBeGreaterThanOrEqual(0);
+				}
+			}).toPass({ timeout: 2000 });
 		}
 	});
 }

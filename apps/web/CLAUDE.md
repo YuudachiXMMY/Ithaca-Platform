@@ -183,6 +183,11 @@ npm run test:e2e
 `header-contrast.spec.ts:282`（「still legible once the bar paints its own background」）在满负载
 跑全套时偶发失败，单独跑和重跑全套都过 —— 2026-10-16 实测过三次。看到它红先重跑，别先改代码。
 
+**真正坏掉（而不是偶发）的测试，隔离用 `test.fixme(true, '……原因（issue #）')`，不要删。**
+和 `apps/scheduling/tests/e2e/AUTHORING.md` 的「Known-blocked / quarantine」同一个约定：留着失败
+的断言本身，把跑不过的那一小段标 `fixme` 并写清原因和 issue 链接，让这个测试仍然覆盖到它能覆盖
+的部分，而不是整条删掉或者悄悄加个 `test.skip()` 不说明理由。
+
 **CI**（在仓库根，不在这个目录）：
 
 - `web-ci.yml` —— PR 门禁：lint、check、i18n 对齐、单测、构建、Playwright、axe

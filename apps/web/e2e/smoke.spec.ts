@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { HeaderHarness } from './pages/header.page';
 
 // Route coverage is DERIVED from /sitemap.xml rather than hardcoded. The sitemap endpoint
 // already enumerates routes with `import.meta.glob('/src/routes/**/+page.svelte')`, so a new
@@ -268,14 +269,13 @@ test.describe('locale switch', () => {
 	});
 });
 
+// Scoped by href, not `.first()`. There are now THREE dropdown triggers in the bar (About,
+// Academics, Programs) and About is the first of them, so `.first()` quietly stopped testing
+// the menu this block is named after — while still passing, because About also opens and also
+// has menuitems. A selector for "a dropdown" is not a selector for "this dropdown". Moved onto
+// HeaderHarness alongside the drawer helper below, so any future suite needing the Programs
+// trigger does not have to re-derive this scoping.
 test.describe('programs dropdown', () => {
-	// Scoped by href, not `.first()`. There are now THREE dropdown triggers in the bar (About,
-	// Academics, Programs) and About is the first of them, so `.first()` quietly stopped testing
-	// the menu this block is named after — while still passing, because About also opens and also
-	// has menuitems. A selector for "a dropdown" is not a selector for "this dropdown".
-	const programsTrigger = (page: import('@playwright/test').Page) =>
-		page.locator('header a[aria-haspopup="true"][href="/programs"]');
-
 	/**
 	 * Every group that HAS children renders a trigger that offers them.
 	 *
@@ -312,7 +312,7 @@ test.describe('programs dropdown', () => {
 		test.skip(testInfo.project.name === 'mobile-chrome', 'desktop nav is hidden on mobile');
 
 		await page.goto('/');
-		const trigger = programsTrigger(page);
+		const trigger = new HeaderHarness(page).programsTrigger();
 		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
 		await trigger.focus();
@@ -345,7 +345,7 @@ test.describe('programs dropdown', () => {
 		test.skip(testInfo.project.name === 'mobile-chrome', 'desktop nav is hidden on mobile');
 
 		await page.goto('/');
-		await programsTrigger(page).focus();
+		await new HeaderHarness(page).programsTrigger().focus();
 		const items = page.locator('header [role="menu"] [role="menuitem"]');
 		await expect(items).toHaveCount(5);
 
@@ -373,7 +373,7 @@ test.describe('programs dropdown', () => {
 		test.skip(testInfo.project.name === 'mobile-chrome', 'desktop nav is hidden on mobile');
 
 		await page.goto('/');
-		const trigger = programsTrigger(page);
+		const trigger = new HeaderHarness(page).programsTrigger();
 		await trigger.focus();
 		await expect(page.locator('header [role="menu"]')).toBeVisible();
 
@@ -396,19 +396,11 @@ test.describe('programs dropdown', () => {
  * DATA reaches every index page, and that data was equally correct while the row still navigated.
  */
 test.describe('mobile nav drawer', () => {
-	const openDrawer = async (page: import('@playwright/test').Page) => {
-		await page.locator('header button[aria-expanded]').first().click();
-		return page
-			.getByRole('navigation')
-			.filter({ has: page.locator('ul') })
-			.last();
-	};
-
 	test('a group row expands its submenu instead of navigating', async ({ page }, testInfo) => {
 		test.skip(testInfo.project.name !== 'mobile-chrome', 'the drawer only exists below lg');
 
 		await page.goto('/');
-		const drawer = await openDrawer(page);
+		const drawer = await new HeaderHarness(page).openDrawer();
 
 		const academics = drawer.locator('button[aria-controls="drawer-submenu-/academics"]');
 		await expect(academics).toHaveAttribute('aria-expanded', 'false');
@@ -438,7 +430,7 @@ test.describe('mobile nav drawer', () => {
 		test.skip(testInfo.project.name !== 'mobile-chrome', 'the drawer only exists below lg');
 
 		await page.goto('/');
-		const drawer = await openDrawer(page);
+		const drawer = await new HeaderHarness(page).openDrawer();
 
 		const about = drawer.locator('button[aria-controls="drawer-submenu-/about-us"]');
 		const programs = drawer.locator('button[aria-controls="drawer-submenu-/programs"]');
@@ -455,7 +447,7 @@ test.describe('mobile nav drawer', () => {
 		test.skip(testInfo.project.name !== 'mobile-chrome', 'the drawer only exists below lg');
 
 		await page.goto('/');
-		const drawer = await openDrawer(page);
+		const drawer = await new HeaderHarness(page).openDrawer();
 
 		// Home / Admissions / Contact Us have no children, so nothing about them changed.
 		await expect(drawer.locator('button[aria-expanded]')).toHaveCount(4);
@@ -467,7 +459,7 @@ test.describe('mobile nav drawer', () => {
 		test.skip(testInfo.project.name !== 'mobile-chrome', 'the drawer only exists below lg');
 
 		await page.goto('/');
-		const drawer = await openDrawer(page);
+		const drawer = await new HeaderHarness(page).openDrawer();
 
 		await drawer.locator('button[aria-controls="drawer-submenu-/programs"]').click();
 		await drawer.locator('ul[id="drawer-submenu-/programs"] a[href="/programs"]').click();
@@ -527,24 +519,19 @@ test.describe('header scroll state', () => {
 	 * plausible, and every other assertion in the suite still passes. That exact failure is easy to
 	 * produce by accident — a stale asset manifest will do it.
 	 */
-	const headerState = (page: import('@playwright/test').Page) =>
-		page.evaluate(() => {
-			const header = document.querySelector('header')!;
-			const scrim = header.children[0] as HTMLElement;
-			return {
-				painted: getComputedStyle(header).backgroundColor !== 'rgba(0, 0, 0, 0)',
-				blurred: getComputedStyle(header).backdropFilter.includes('blur'),
-				scrim: Number(getComputedStyle(scrim).opacity),
-				inkLogo: (header.querySelector('img') as HTMLImageElement).currentSrc.includes('logo-ink')
-			};
-		});
-
 	test('a dark-hero route flips to the light bar on scroll, and back', async ({ page }) => {
+		const header = new HeaderHarness(page);
 		await page.goto('/programs/ev-team');
-		// The transition is 500ms; every read below waits it out rather than racing it.
+		// NOT a candidate for expect.poll: confirmed by reproduction (3 isolated reruns, 2 failures)
+		// that scrolling before this wait races the header's own hydration, not just its 500ms CSS
+		// transition. The scroll listener is attached post-hydration; scrollTo() before that fires a
+		// 'scroll' event nobody is listening for yet, and nothing afterwards re-fires it — so a poll
+		// that scrolls as soon as the (trivially-true) pre-scroll state resolves can scroll too early
+		// and then wait out its own timeout on a state that will never arrive. Every read below waits
+		// out hydration-or-transition, whichever is slower, rather than racing either.
 		await page.waitForTimeout(700);
 
-		expect(await headerState(page), 'at the top of a dark hero').toEqual({
+		expect(await header.state(), 'at the top of a dark hero').toEqual({
 			painted: false,
 			blurred: false,
 			scrim: 1,
@@ -553,7 +540,7 @@ test.describe('header scroll state', () => {
 
 		await page.evaluate(() => window.scrollTo(0, 500));
 		await page.waitForTimeout(700);
-		expect(await headerState(page), 'scrolled past the hero').toEqual({
+		expect(await header.state(), 'scrolled past the hero').toEqual({
 			painted: true,
 			blurred: true,
 			scrim: 0,
@@ -563,7 +550,7 @@ test.describe('header scroll state', () => {
 		// Reversible. A one-way flip would look fine in every screenshot taken going down the page.
 		await page.evaluate(() => window.scrollTo(0, 0));
 		await page.waitForTimeout(700);
-		expect(await headerState(page), 'back at the top').toEqual({
+		expect(await header.state(), 'back at the top').toEqual({
 			painted: false,
 			blurred: false,
 			scrim: 1,
@@ -580,11 +567,12 @@ test.describe('header scroll state', () => {
 	// programme DETAIL pages under it are dark, which is exactly the distinction the trailing slash
 	// in `headerOnDark`'s `startsWith('/programs/')` draws and `nav.test.ts` pins.
 	test('a light route is already ink, and only gains the bar', async ({ page }) => {
+		const header = new HeaderHarness(page);
 		await page.goto('/programs');
 		await page.waitForTimeout(700);
 
 		// No scrim and no white wordmark on a page that opens on white, scrolled or not.
-		expect(await headerState(page)).toEqual({
+		expect(await header.state()).toEqual({
 			painted: false,
 			blurred: false,
 			scrim: 0,
@@ -593,7 +581,7 @@ test.describe('header scroll state', () => {
 
 		await page.evaluate(() => window.scrollTo(0, 500));
 		await page.waitForTimeout(700);
-		expect(await headerState(page)).toEqual({
+		expect(await header.state()).toEqual({
 			painted: true,
 			blurred: true,
 			scrim: 0,
