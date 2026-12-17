@@ -140,14 +140,3 @@ export function splitSettled(
 	});
 	return { delivered, failed };
 }
-
-// Per-message idempotency: the caller ledgers ONLY `delivered`, so a retry after a partial-batch
-// failure never re-blasts a recipient the pool already delivered. allSettled never rejects, so the
-// caller's batch loop always continues (the tail is never skipped). Concurrency stays bounded by the
-// pooled transport (maxConnections). sendMail still no-ops per message when SMTP is unset.
-export async function sendMailBatchSettled(messages: SendMailOptions[]): Promise<BatchSendResult> {
-	return splitSettled(
-		messages,
-		await Promise.allSettled(messages.map((message) => sendVia(bulkTransporter, message)))
-	);
-}

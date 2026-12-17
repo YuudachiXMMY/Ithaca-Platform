@@ -319,8 +319,8 @@ export const SEASON_STATUS: Record<Season['registration'], () => string> = {
  * cannot disagree about the ground they are standing on.
  *
  * The prefix is a default with a net under it, not a guess: every programme DETAIL page is built
- * from a full-bleed photo hero under an `overlay` scrim (PlaceholderProgram, and the three
- * hand-built ones match), so a new programme page is dark until proven otherwise — and
+ * from a full-bleed photo hero under an `overlay` scrim (every hand-built one matches), so a new
+ * programme page is dark until proven otherwise — and
  * `e2e/header-contrast.spec.ts` samples the real pixels on every sitemap route, so a light one
  * fails loudly instead of shipping. `/programs` itself is the index and opens on white; it is
  * excluded by the trailing slash, which `nav.test.ts` pins precisely because that is a
@@ -334,7 +334,7 @@ export function headerOnDark(path: string): boolean {
 		// `/programs` INDEX opens on white, so it has to be excluded by the trailing slash below,
 		// whereas each of these section indexes renders a full-bleed photo hero itself. Every page
 		// in these subtrees — index and leaf alike — is `shared/PageHero.svelte` or
-		// `programs/PlaceholderProgram.svelte` over a photograph.
+		// `shared/PlaceholderPage.svelte` over a photograph.
 		path.startsWith('/about-us') ||
 		path.startsWith('/academics') ||
 		// `/research` renders `shared/PageHero.svelte` over a photograph like every other

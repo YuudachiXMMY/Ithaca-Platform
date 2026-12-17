@@ -27,7 +27,7 @@ import * as m from '$lib/paraglide/messages';
  * A Paraglide message function. Paraglide generates `(inputs?, options?) => LocalizedString`; only
  * the `locale` override matters here, and every message used as a card field takes no inputs.
  */
-export type OgMessage = (inputs?: Record<string, never>, options?: { locale?: Locale }) => string;
+type OgMessage = (inputs?: Record<string, never>, options?: { locale?: Locale }) => string;
 
 /**
  * Which of the three layouts in `src/lib/server/og/render.ts` draws this card.
@@ -36,7 +36,7 @@ export type OgMessage = (inputs?: Record<string, never>, options?: { locale?: Lo
  * - `program` — lockup + programme eyebrow + headline; the accent rule is teal.
  * - `default` — lockup + section eyebrow + headline.
  */
-export type OgTemplate = 'home' | 'program' | 'default';
+type OgTemplate = 'home' | 'program' | 'default';
 
 export interface OgCard {
 	readonly template: OgTemplate;

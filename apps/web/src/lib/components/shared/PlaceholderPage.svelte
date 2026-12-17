@@ -8,14 +8,17 @@
 	 * A page whose content is not written yet, in the house idiom — full-bleed photograph under a
 	 * legibility gradient, bottom-left editorial block, two CTAs out to a page that CAN answer.
 	 *
-	 * ## Why this is a sibling of `programs/PlaceholderProgram.svelte` and not a prop on it
+	 * ## Why this is a sibling of `programs/ProgramPage.svelte` and not a prop on it
 	 *
-	 * That component takes a REQUIRED `slug`, and its own comment explains why: it is the whole
-	 * page for three of the six programmes, so a forgotten slug would leave half the programme
-	 * funnel unmeasured. Making `slug` optional to reuse it here would dissolve exactly the
-	 * guarantee that comment is defending, on the component where it matters most. The five pages
-	 * this one serves (AP, OSSD, STEM, Tutoring, Student Life) are not programmes, have no
-	 * `Program` record, and have nothing to preselect on the enquiry form.
+	 * That component reads a REQUIRED `Program` record, and its own comment explains why: a
+	 * missing record would leave half the programme funnel unmeasured. Widening it to take this
+	 * page's optional strings would dissolve exactly the guarantee that comment is defending, on
+	 * the component where it matters most. The five pages this one serves (AP, OSSD, STEM,
+	 * Tutoring, Student Life) are not programmes, have no `Program` record, and have nothing to
+	 * preselect on the enquiry form.
+	 * (The original sibling here was `programs/PlaceholderProgram.svelte` — a hero-only stub for
+	 * programme pages with no content yet. It was removed 2026-12 as dead code once all six
+	 * programmes shipped real copy and no route imported it anymore.)
 	 *
 	 * ## No analytics event, deliberately
 	 *

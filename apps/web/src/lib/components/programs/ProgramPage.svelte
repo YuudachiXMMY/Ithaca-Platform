@@ -18,13 +18,15 @@
 	 * A programme page rendered FROM its `Program` record — hero, positioning line, season strip,
 	 * tracks, outcomes, the cross-board link rows, and the CTA.
 	 *
-	 * ## Why this is a third sibling rather than props on `PlaceholderProgram`
+	 * ## Why this is a sibling rather than props on a stub component
 	 *
-	 * `PlaceholderProgram.svelte` is a hero and nothing else, because that is all a programme with
-	 * no published content can honestly show. The three programmes the 2026-11 revamp added are
-	 * the opposite case: finished brochure copy (tracks, outcomes, compliance text) and no
-	 * photography. Widening the stub to render five optional sections would have turned a
-	 * component whose whole value is "this page is not written yet" into one that cannot say that.
+	 * The programme hero stub this was split from (`PlaceholderProgram.svelte`, removed 2026-12 as
+	 * dead code once all six programmes shipped and no route imported it anymore) was a hero and
+	 * nothing else, because that is all a programme with no published content can honestly show.
+	 * The three programmes the 2026-11 revamp added are the opposite case: finished brochure copy
+	 * (tracks, outcomes, compliance text) and no photography. Widening the stub to render five
+	 * optional sections would have turned a component whose whole value is "this page is not
+	 * written yet" into one that cannot say that.
 	 *
 	 * ## Why it reads the record instead of taking strings
 	 *

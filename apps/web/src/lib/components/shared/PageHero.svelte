@@ -1,12 +1,12 @@
 <!--
   PageHero — the cinematic photo hero the CONTENT pages share (`/admissions`, `/results`).
 
-  The house hero idiom is already written down three times — `about/HeroSection.svelte`,
-  `home/HeroSection.svelte` and `programs/PlaceholderProgram.svelte` all paint a full-bleed
-  photograph under a legibility gradient with bottom-left anchored editorial content (mono eyebrow,
-  brand hairline, light display title, body, optional CTA row) in the `band-*` token family. The two
-  content pages were the only routes NOT speaking it: both opened on centred text over a bare
-  background, which is a fourth hero pattern nothing else on the site uses.
+  The house hero idiom is already written down elsewhere — `about/HeroSection.svelte` and
+  `home/HeroSection.svelte` both paint a full-bleed photograph under a legibility gradient with
+  bottom-left anchored editorial content (mono eyebrow, brand hairline, light display title, body,
+  optional CTA row) in the `band-*` token family. The two content pages were the only routes NOT
+  speaking it: both opened on centred text over a bare background, which is a fourth hero pattern
+  nothing else on the site uses.
 
   Extracted rather than copied because it now has two call sites, and the one property that matters
   here — "the ground under the header is dark on this route" — is asserted per route by
