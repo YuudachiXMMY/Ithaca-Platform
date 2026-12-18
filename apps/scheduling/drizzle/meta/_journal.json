@@ -232,6 +232,13 @@
       "when": 1796778073632,
       "tag": "0032_admin_capability_access_audit_enums",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797565556425,
+      "tag": "0033_access_audit_staff_actions",
+      "breakpoints": true
     }
   ]
 }

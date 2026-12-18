@@ -36,6 +36,12 @@ export async function recordContactCore(input: unknown): Promise<void> {
 
   // 询盘行与(可选的)订阅记录必须一起成功:只写了询盘而漏掉订阅，等于访客勾了"订阅"却没订上,
   // 而且没有任何痕迹能让人发现。放在一个事务里。
+  //
+  // production-audit (2026-12-17) / security-review：contact_messages 没有唯一约束或幂等键。
+  // apps/web 的 site-api.ts 对网络异常/5xx 会重试一次——如果这次事务其实已经提交，只是响应在
+  // 网络上丢了(8s 超时窗口内的一次提交后断连)，重试会插入第二条无法区分的询盘行。已知、接受的
+  // 窄范围风险(需要"已提交但响应丢失"这个时序窗口)，不做为这次改动的阻断项；真要堵上需要调用方
+  // 传一个幂等键并在这张表上加唯一约束，属于单独的范围。
   await db.transaction(async (tx) => {
     await tx.insert(contactMessage).values({
       name: d.name,

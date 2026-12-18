@@ -124,15 +124,21 @@ export async function cleanupOrphanTenants(sql: Sql): Promise<number> {
       )
       return 0
     }
+    // production-audit (2026-12-17)：按表的删除计数原先是逐行 console.log，容器日志里只有零散文本，
+    // 运维翻找某次启动到底删了什么很麻烦。改成启动时只落一行结构化 JSON——日志采集系统能直接
+    // grep/解析这一行拿到完整明细，而不必对着多行文本拼。这个脚本没有 AuthContext/租户身份（跑在
+    // migrate 之前、用超级用户连接），所以记的是"这次清理做了什么"，不是去写
+    // access_audit_log（那张表是租户作用域的运营可追溯审计，语义对不上这里的跨租户维护操作）。
+    const byTable: Record<string, number> = {}
     for (const t of CLEANUP_TABLES) {
       // Skip any table not yet created / not yet carrying tenant_id (partial migration state).
       if (!(await tableHasTenantId(sql, t))) continue
       // ordered deletes: children before parents so app-level restrict FKs never block a delete
       const n = await deleteOrphansFromTable(sql, t)
       total += n
-      if (n > 0) console.log(`[cleanup-orphan-tenants] ${t}: deleted ${n}`)
+      if (n > 0) byTable[t] = n
     }
-    console.log(`[cleanup-orphan-tenants] done — ${total} orphan row(s) removed`)
+    console.log(JSON.stringify({ event: 'cleanup-orphan-tenants', totalDeleted: total, byTable }))
     return total
   } finally {
     await sql`SELECT pg_advisory_unlock(${CLEANUP_LOCK_KEY})`
