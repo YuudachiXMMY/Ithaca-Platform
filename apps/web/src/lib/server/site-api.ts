@@ -35,7 +35,7 @@ export class SiteApiError extends Error {
 	}
 }
 
-async function call<T>(
+async function attempt<T>(
 	path: string,
 	init: { method: 'GET' | 'POST'; body?: unknown; timeoutMs: number }
 ): Promise<T> {
@@ -75,6 +75,37 @@ async function call<T>(
 	return payload.data as T;
 }
 
+// production-audit (2026-12-17)：是否值得重试一次。网络层异常(没有 status)或下游 5xx 可能只是
+// 瞬时抖动;4xx(如 subscribe 的 409 已订阅、ingest 侧的 400 校验失败)是正常的业务响应,重试
+// 没有意义,原样抛出。导出成纯函数方便直接单测,不必真的发请求。
+export function isRetryableSiteApiError(error: SiteApiError): boolean {
+	return error.status === undefined || error.status >= 500;
+}
+
+const RETRY_DELAY_MS = 250;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// `retries` 默认 0(保持 fetchActivePopup 原有的单次请求语义——它在热路径上,失败就该立刻软
+// 降级,不该为了重试把首屏卡住)。postContact / postSubscribe 传 1,减少"下游抖一下就丢单"的
+// 概率,但不引入 outbox/持久化队列——这个 app 仍然无状态,持续性故障依旧硬失败。
+async function call<T>(
+	path: string,
+	init: { method: 'GET' | 'POST'; body?: unknown; timeoutMs: number; retries?: number }
+): Promise<T> {
+	const maxAttempts = 1 + (init.retries ?? 0);
+	for (let i = 1; i <= maxAttempts; i++) {
+		try {
+			return await attempt<T>(path, init);
+		} catch (e) {
+			const err = e as SiteApiError;
+			if (i === maxAttempts || !isRetryableSiteApiError(err)) throw err;
+			await sleep(RETRY_DELAY_MS);
+		}
+	}
+	// 不可达:循环要么 return,要么在最后一次尝试 throw。
+	throw new SiteApiError(`调用 ${path} 失败: 重试逻辑未能返回结果`);
+}
+
 export interface SiteContactPayload {
 	name: string;
 	email: string;
@@ -93,7 +124,8 @@ export async function postContact(payload: SiteContactPayload): Promise<void> {
 	await call<unknown>('/api/site/contact', {
 		method: 'POST',
 		body: payload,
-		timeoutMs: WRITE_TIMEOUT_MS
+		timeoutMs: WRITE_TIMEOUT_MS,
+		retries: 1
 	});
 }
 
@@ -112,7 +144,8 @@ export async function postSubscribe(payload: {
 	const data = await call<{ outcome: SubscribeOutcome }>('/api/site/subscribe', {
 		method: 'POST',
 		body: payload,
-		timeoutMs: WRITE_TIMEOUT_MS
+		timeoutMs: WRITE_TIMEOUT_MS,
+		retries: 1
 	});
 	return data.outcome;
 }
