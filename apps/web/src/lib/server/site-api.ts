@@ -104,8 +104,12 @@ async function callWithRetryInfo<T>(
 			const data = await attempt<T>(path, init);
 			return { data, retried: i > 1 };
 		} catch (e) {
-			const err = e as SiteApiError;
-			if (i === maxAttempts || !isRetryableSiteApiError(err)) throw err;
+			// review-fix (2026-12-27)：原先 `e as SiteApiError` 无条件断言，today 安全是因为 attempt()
+			// 内每个抛出点确实都包装成了 SiteApiError，但断言本身不校验——未来 attempt() 一旦长出一个
+			// 新的同步抛出点(或其依赖变了),这里会把一个非 SiteApiError 错误误判成"status === undefined
+			// → 可重试",对非幂等写入(postContact/postSubscribe)多发一次副作用请求。用 instanceof 守卫,
+			// 不是 SiteApiError 就原样 rethrow、立即失败,而不是静默重试。
+			if (!(e instanceof SiteApiError) || i === maxAttempts || !isRetryableSiteApiError(e)) throw e;
 			await sleep(RETRY_DELAY_MS);
 		}
 	}
