@@ -6,8 +6,8 @@ import type { Locator, Page } from '@playwright/test';
  * sequence independently before this existed — this is the one place it lives now.
  */
 export class HeaderHarness {
-	readonly page: Page;
-	readonly hamburger: Locator;
+	private readonly page: Page;
+	private readonly hamburger: Locator;
 
 	constructor(page: Page) {
 		this.page = page;
