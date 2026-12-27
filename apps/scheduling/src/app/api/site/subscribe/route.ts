@@ -1,4 +1,4 @@
-import { checkIngestSecret } from '@/lib/site/ingest-auth'
+import { checkIngestSecret, checkIngestRateLimit } from '@/lib/site/ingest-auth'
 import { recordSubscribeCore, IngestValidationError } from '@/lib/site/ingest-core'
 
 // 官网 /api/subscribe 的持久化后端。
@@ -11,9 +11,13 @@ import { recordSubscribeCore, IngestValidationError } from '@/lib/site/ingest-co
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+const RATE_LIMIT = { limit: 30, windowMs: 60_000 }
+
 export async function POST(req: Request) {
   const denied = checkIngestSecret(req)
   if (denied) return denied
+  const limited = checkIngestRateLimit('subscribe', RATE_LIMIT)
+  if (limited) return limited
 
   let body: unknown
   try {

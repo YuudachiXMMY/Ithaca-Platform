@@ -11,6 +11,7 @@ import { STAFF_ROLES, isAdminRole } from '@/auth/roles'
 import { MIN_PASSWORD_LENGTH, PASSWORD_MIN_MESSAGE } from '@/auth/password-policy'
 import { accountNoteSchema } from '@/lib/note-schema'
 import { BusinessError, isUniqueViolation } from '@/lib/errors'
+import { logAccessChange } from '@/auth/access-audit'
 import type { AuthContext } from '@/auth/context'
 
 // Staff-account cores for /dashboard/users (teachers/admins tabs). Headless like provision.ts: each takes
@@ -211,6 +212,9 @@ export async function deactivateStaffCore(ctx: AuthContext, targetUserId: string
       .set({ banned: true, banReason: '管理员停用', banExpires: null })
       .where(eq(userTable.id, targetUserId))
     await tx.delete(session).where(eq(session.userId, targetUserId))
+    // production-audit (2026-12-17)：和封禁/删会话同一个事务原子提交——审计行要么和真正的状态
+    // 变更一起落地，要么一起回滚，不会出现"封了但没记"或"记了但没封"。
+    await logAccessChange(ctx, { targetUserId, action: 'deactivate_staff' }, tx)
   })
 }
 
@@ -311,5 +315,6 @@ export async function reactivateStaffCore(ctx: AuthContext, targetUserId: string
       .update(userTable)
       .set({ banned: false, banReason: null, banExpires: null })
       .where(eq(userTable.id, targetUserId))
+    await logAccessChange(ctx, { targetUserId, action: 'reactivate_staff' }, tx)
   })
 }

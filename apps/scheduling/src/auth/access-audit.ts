@@ -5,17 +5,22 @@ import { accessAuditLog } from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 
 // M5: Access 页的访问变更审计日志 —— 非合规级审计(没有留存期策略、没有防篡改保证)，
-// 定位是"运营可追溯"，不是法律意义上的审计日志。只记两类事件：细颗粒权限变更(access-actions.ts
-// 的 updateAdminCapabilities)、代登开始/结束(impersonate-actions.ts)。没有覆盖
-// deactivateStaff/reactivateStaff —— 那两个 action 同时服务教师 tab(staff-controls.tsx)和
-// 家长/学生门户账号的启用停用(portal-active-toggle.tsx)，覆盖面比"访问权限变更"广得多，把审计
-// 加在那一层会连带记录大量跟"访问权限"关系不大的事件，范围会不受控地扩大，所以留给以后单独
-// 决定要不要做。（M3.4 之后管理员 tab 本身已经变成纯只读，不再调用这两个 action —— 这条注释
-// 原先写的"同时服务...Access 页"已经过时，更新为实际仍在调用它们的两处。）
+// 定位是"运营可追溯"，不是法律意义上的审计日志。记四类事件：细颗粒权限变更(access-actions.ts
+// 的 updateAdminCapabilities)、代登开始/结束(impersonate-actions.ts)、以及员工/门户账号的
+// 停用与启用(deactivateStaffCore/reactivateStaffCore，src/auth/staff.ts)。
+//
+// production-audit (2026-12-17)：deactivate/reactivate 原先不在覆盖范围内——当时的顾虑是这两个
+// action 同时服务教师 tab(staff-controls.tsx)和家长/学生门户账号的启用停用
+// (portal-active-toggle.tsx)，覆盖面比"访问权限变更"广，怕把审计范围不受控地扩大。重新评估后
+// 认为这正是应该记录的：无论作用于哪种角色，"谁封禁/解封了谁的登录"本身就是一次访问变更。写入点
+// 放在 deactivateStaffCore/reactivateStaffCore 内部（而不是 staff-actions.ts 的薄 Server Action
+// 包装层），这样教师 tab 和门户账号启停两条调用路径自动一起被覆盖，不需要在每个调用点各加一次。
 export const ACCESS_AUDIT_ACTIONS = [
   'update_capabilities',
   'impersonate',
   'stop_impersonate',
+  'deactivate_staff',
+  'reactivate_staff',
 ] as const
 export type AccessAuditAction = (typeof ACCESS_AUDIT_ACTIONS)[number]
 

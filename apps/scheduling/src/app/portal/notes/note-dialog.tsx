@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { CalendarDays } from 'lucide-react'
 import MarkdownView from '@/lib/markdown-view'
-import { noteTitle } from './filter'
+import { noteTitle, noteBodyWithoutHeading } from './filter'
 import type { PortalLessonNote } from './data'
 import { Heading } from '@/components/ui/heading'
 
@@ -93,7 +93,7 @@ export default function NoteDialog({
             关闭
           </button>
         </div>
-        <MarkdownView>{note.body}</MarkdownView>
+        <MarkdownView>{noteBodyWithoutHeading(note)}</MarkdownView>
       </div>
     </div>
   )

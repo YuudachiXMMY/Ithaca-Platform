@@ -5,6 +5,7 @@ import {
   sessionOptions,
   noteTitle,
   noteExcerpt,
+  noteBodyWithoutHeading,
 } from '@/app/portal/notes/filter'
 import type { PortalLessonNote } from '@/app/portal/notes/data'
 
@@ -186,6 +187,36 @@ describe('门户课节笔记卡片 — 从 Markdown 正文派生标题/摘要（
       body: '# 本周重点\n\n含**加粗**与公式 $E=mc^2$ 的\n正文。',
     })
     expect(noteExcerpt(n)).toBe('含加粗与公式 的 正文。')
+  })
+
+  it('摘要保留正文里字面的连字符，只剥除行首的列表项前缀（回归：曾把所有连字符当语法噪音剥除）', () => {
+    const n = note({
+      id: 'n1',
+      lessonId: 'l1',
+      sectionId: 'sec_a',
+      body: '# 标题\n\n- 列表项一\n含连字符的 token-12345 与日期 2026-01-01。',
+    })
+    expect(noteExcerpt(n)).toBe('列表项一 含连字符的 token-12345 与日期 2026-01-01。')
+  })
+
+  it('详情弹窗正文：跳过已被 noteTitle() 取用的标题行，其余 Markdown/LaTeX 语法原样保留（回归：弹窗曾把标题渲染两遍）', () => {
+    const n = note({
+      id: 'n1',
+      lessonId: 'l1',
+      sectionId: 'sec_a',
+      body: '# 本周重点\n\n含**加粗**与公式 $E=mc^2$ 的正文。',
+    })
+    expect(noteBodyWithoutHeading(n)).toBe('含**加粗**与公式 $E=mc^2$ 的正文。')
+  })
+
+  it('详情弹窗正文：body 没有标题行时原样返回（noteTitle 退回班级名，没有重复可言）', () => {
+    const n = note({
+      id: 'n1',
+      lessonId: 'l1',
+      sectionId: 'sec_a',
+      body: '没有标题的一段正文。',
+    })
+    expect(noteBodyWithoutHeading(n)).toBe('没有标题的一段正文。')
   })
 
   it('摘要过长时按上限截断并加省略号', () => {

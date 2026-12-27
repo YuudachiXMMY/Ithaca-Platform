@@ -72,12 +72,20 @@ const NOTE_TITLE_MAX = 40
 const NOTE_EXCERPT_MAX = 90
 const HEADING_LINE = /^#{1,6}[ \t]+(.+)$/m
 
-// 去掉 Markdown 语法噪音（标题符号、粗体/斜体/行内代码/引用标记、LaTeX 公式），只为摘要文本服务——
-// 不是渲染，渲染仍走 MarkdownView，这里只产出纯文本预览。
+// 去掉 Markdown 语法噪音（标题符号、粗体/斜体/行内代码/引用标记、LaTeX 公式、列表项前缀），只为
+// 摘要文本服务——不是渲染，渲染仍走 MarkdownView，这里只产出纯文本预览。
+//
+// review-fix (2026-12-27)：原先 `-` 和 `*_`>#` 一起被当字符类整体剥除，这会吞掉正文里**任何位置**
+// 的字面连字符（日期、带连字符的词……），不只是行首的列表项标记"- "。真实后果：
+// `tests/e2e/portal/notes.spec.ts` 的分享流用例断言卡片摘要含 token，而 `token` 用
+// `` `E2E门户公开笔记-${Date.now()}` `` 拼出——每次都带字面连字符，所以这条用例在 main 上
+// 100% 复现失败（4 次独立 CI 运行，同一行同一断言），不是间歇性 flaky。列表项前缀只在行首出现，
+// 所以单独用 `^[-*]\s+`（多行模式）限定，不再牵连文本中间的普通连字符。
 function stripMarkdown(src: string): string {
   return src
     .replace(/\$\$?[^$]*\$\$?/g, ' ') // 行内/块级 LaTeX：$...$ 或 $$...$$
-    .replace(/[*_`>#-]/g, '')
+    .replace(/^[-*]\s+/gm, '') // 行首列表项前缀："- " 或 "* "
+    .replace(/[*_`>#]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -96,4 +104,13 @@ export function noteTitle(note: Pick<PortalLessonNote, 'body' | 'sectionLabel'>)
 export function noteExcerpt(note: Pick<PortalLessonNote, 'body'>): string {
   const withoutHeading = note.body.replace(HEADING_LINE, '')
   return truncate(stripMarkdown(withoutHeading), NOTE_EXCERPT_MAX)
+}
+
+// review-fix (2026-12-27)：详情弹窗(note-dialog.tsx)自己的 <Heading> 已经用 noteTitle() 展示过一次
+// 标题——如果再把 note.body 原样整段交给 MarkdownView 渲染，body 开头那行 `# 标题` 会被渲染成第二个
+// 同文本的 heading，对无障碍树(两个同名 heading，Playwright strict-mode 直接报错)和视觉呈现都是
+// 重复。这里只跳过"确实被 noteTitle() 取用了"的那一行标题，正文其余 Markdown/LaTeX 语法原样保留——
+// 不是摘要，渲染仍交给 MarkdownView。body 没有标题行时（noteTitle 退回班级名）原样返回，不会误删。
+export function noteBodyWithoutHeading(note: Pick<PortalLessonNote, 'body'>): string {
+  return note.body.replace(HEADING_LINE, '').trim()
 }
