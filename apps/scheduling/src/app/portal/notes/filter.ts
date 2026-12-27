@@ -105,3 +105,12 @@ export function noteExcerpt(note: Pick<PortalLessonNote, 'body'>): string {
   const withoutHeading = note.body.replace(HEADING_LINE, '')
   return truncate(stripMarkdown(withoutHeading), NOTE_EXCERPT_MAX)
 }
+
+// review-fix (2026-12-27)：详情弹窗(note-dialog.tsx)自己的 <Heading> 已经用 noteTitle() 展示过一次
+// 标题——如果再把 note.body 原样整段交给 MarkdownView 渲染，body 开头那行 `# 标题` 会被渲染成第二个
+// 同文本的 heading，对无障碍树(两个同名 heading，Playwright strict-mode 直接报错)和视觉呈现都是
+// 重复。这里只跳过"确实被 noteTitle() 取用了"的那一行标题，正文其余 Markdown/LaTeX 语法原样保留——
+// 不是摘要，渲染仍交给 MarkdownView。body 没有标题行时（noteTitle 退回班级名）原样返回，不会误删。
+export function noteBodyWithoutHeading(note: Pick<PortalLessonNote, 'body'>): string {
+  return note.body.replace(HEADING_LINE, '').trim()
+}
