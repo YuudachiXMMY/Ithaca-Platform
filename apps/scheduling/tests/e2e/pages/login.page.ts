@@ -3,10 +3,10 @@ import type { Page, Locator } from '@playwright/test'
 // Page Object for /login (src/app/(auth)/login/page.tsx). Fields are <label>-wrapped inputs (no
 // data-testid), so we locate by their exact Chinese label text.
 export class LoginPage {
-  readonly page: Page
+  private readonly page: Page
   readonly heading: Locator
-  readonly email: Locator
-  readonly password: Locator
+  private readonly email: Locator
+  private readonly password: Locator
   readonly submit: Locator
 
   constructor(page: Page) {

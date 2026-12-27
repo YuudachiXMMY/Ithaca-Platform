@@ -222,10 +222,10 @@ test.describe('locale switch', () => {
 	// looked at the network. These two tests look at the network.
 	// `networkidle` is the right wait for these two — they are about what the network did, so they
 	// have to wait for it to stop — but it cannot arrive while something on the page is still
-	// failing. See `stubPopups` in `./network-stubs` for why: on CI `DATABASE_URL` is a deliberate
-	// placeholder, so `/api/popups/active` returns a Prisma error on every page and the network
-	// never goes quiet. These were the only two tests in this file using `networkidle` and the
-	// only two that hung, at any budget.
+	// pending. See `stubPopups` in `./network-stubs` for why: if `COURSE_SCHEDULING_API_URL` points
+	// at an unreachable host, `/api/popups/active` retries against it on every page load and the
+	// network never goes quiet. These were the only two tests in this file using `networkidle` and
+	// the only two that hung, at any budget.
 	test('English pages fetch zero CJK font bytes', async ({ page }) => {
 		await stubPopups(page);
 		const cjk: string[] = [];

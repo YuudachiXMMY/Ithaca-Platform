@@ -5,15 +5,19 @@ import type { Page } from '@playwright/test';
  *
  * Needed by any spec that waits on `networkidle`: PopupBanner's fetch of this endpoint is the
  * one request on public pages whose latency depends on an upstream this suite does not control.
- * On CI `DATABASE_URL` is a deliberate placeholder (see `playwright.config.ts`), so the endpoint
- * returns a Prisma error on every page and the network never goes quiet — this was the cause of
- * two `networkidle` hangs (`smoke.spec.ts`'s font-loading tests) that shipped unnoticed until
- * CI's timeout budget caught them, and the same risk exists wherever `COURSE_SCHEDULING_API_URL`
- * happens not to be set (today's CI env for `admissions-funnel.spec.ts`'s `shot()` helper) —
- * a property of the env, not of the test, so relying on it staying unconfigured is fragile.
+ * If `COURSE_SCHEDULING_API_URL` is configured but points at an unreachable host, popup-cache.ts
+ * retries against it on every cache miss and each attempt eats up to `READ_TIMEOUT_MS` (3s, see
+ * site-api.ts) before falling back — enough, across several page loads, to blow past a test's
+ * `networkidle` wait. That was the cause of two `networkidle` hangs (`smoke.spec.ts`'s
+ * font-loading tests) that shipped unnoticed until CI's timeout budget caught them, and the same
+ * risk exists wherever `COURSE_SCHEDULING_API_URL` happens to be set to something unreachable.
+ * Today's CI env leaves it fully unset instead, which makes popup-cache.ts short-circuit before
+ * ever calling fetch — a property of the env, not of the test, so relying on it staying
+ * unconfigured is fragile.
  *
- * An empty body is the real "no popup configured" response — also what a developer with no local
- * database sees — so stubbing it changes nothing about whatever the test is actually checking.
+ * An empty body is the real "no popup configured" response — also what a developer with no
+ * scheduling backend configured sees — so stubbing it changes nothing about whatever the test is
+ * actually checking.
  */
 export async function stubPopups(page: Page) {
 	await page.route('**/api/popups/active', (route) =>
