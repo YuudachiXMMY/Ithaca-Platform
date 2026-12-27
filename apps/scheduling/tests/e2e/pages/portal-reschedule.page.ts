@@ -2,16 +2,16 @@ import type { Page, Locator } from '@playwright/test'
 
 // Page Object for /portal/reschedule (家长改期申请).
 export class PortalReschedulePage {
-  readonly page: Page
+  private readonly page: Page
   readonly heading: Locator
   readonly emptyNote: Locator
   readonly formHeading: Locator
   readonly lessonSelect: Locator
   readonly startInput: Locator
   readonly endInput: Locator
-  readonly reasonInput: Locator
-  readonly submitButton: Locator
-  readonly rows: Locator
+  private readonly reasonInput: Locator
+  private readonly submitButton: Locator
+  private readonly rows: Locator
 
   constructor(page: Page) {
     this.page = page
