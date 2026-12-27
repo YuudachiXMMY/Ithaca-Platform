@@ -4,18 +4,18 @@ import { expect, type Page, type Locator } from '@playwright/test'
 // toolbar buttons have no stable role/text, so several locators here target class names by
 // necessity — see tests/e2e/AUTHORING.md's FullCalendar gotcha.
 export class SchedulePage {
-  readonly page: Page
+  private readonly page: Page
   readonly heading: Locator
-  readonly calendarRoot: Locator
+  private readonly calendarRoot: Locator
   readonly sectionSelect: Locator
-  readonly monthViewButton: Locator
-  readonly todayButton: Locator
-  readonly nextButton: Locator
-  readonly toolbarTitle: Locator
-  readonly drawer: Locator
-  readonly drawerHeading: Locator
+  private readonly monthViewButton: Locator
+  private readonly todayButton: Locator
+  private readonly nextButton: Locator
+  private readonly toolbarTitle: Locator
+  private readonly drawer: Locator
+  private readonly drawerHeading: Locator
   readonly loadingHint: Locator
-  readonly closeButton: Locator
+  private readonly closeButton: Locator
   readonly attendanceRows: Locator
   readonly shareToggle: Locator
   readonly noteTextarea: Locator
