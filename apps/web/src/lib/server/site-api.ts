@@ -88,14 +88,21 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // `retries` 默认 0(保持 fetchActivePopup 原有的单次请求语义——它在热路径上,失败就该立刻软
 // 降级,不该为了重试把首屏卡住)。postContact / postSubscribe 传 1,减少"下游抖一下就丢单"的
 // 概率,但不引入 outbox/持久化队列——这个 app 仍然无状态,持续性故障依旧硬失败。
-async function call<T>(
+//
+// review-fix (2026-12-27)：postSubscribe 需要知道"这次调用内部是否真的重试过"——原因见它自己
+// 的注释:一旦重试过,第二次尝试看到的 already_active 不再能确定是"访客本来就订阅过"还是"第一
+// 次其实已经插入成功,只是响应在网络上丢了"。call() 对 postContact / fetchActivePopup 的调用方
+// 没有这个需求(它们的返回值没有会被这种歧义影响的判别式),所以把"是否重试过"的事实单独抽出一
+// 个内部函数,call() 只是丢弃它的薄包装,不改变既有调用方的签名。
+async function callWithRetryInfo<T>(
 	path: string,
-	init: { method: 'GET' | 'POST'; body?: unknown; timeoutMs: number; retries?: number }
-): Promise<T> {
-	const maxAttempts = 1 + (init.retries ?? 0);
+	init: { method: 'GET' | 'POST'; body?: unknown; timeoutMs: number; retries: number }
+): Promise<{ data: T; retried: boolean }> {
+	const maxAttempts = 1 + init.retries;
 	for (let i = 1; i <= maxAttempts; i++) {
 		try {
-			return await attempt<T>(path, init);
+			const data = await attempt<T>(path, init);
+			return { data, retried: i > 1 };
 		} catch (e) {
 			const err = e as SiteApiError;
 			if (i === maxAttempts || !isRetryableSiteApiError(err)) throw err;
@@ -104,6 +111,14 @@ async function call<T>(
 	}
 	// 不可达:循环要么 return,要么在最后一次尝试 throw。
 	throw new SiteApiError(`调用 ${path} 失败: 重试逻辑未能返回结果`);
+}
+
+async function call<T>(
+	path: string,
+	init: { method: 'GET' | 'POST'; body?: unknown; timeoutMs: number; retries?: number }
+): Promise<T> {
+	const { data } = await callWithRetryInfo<T>(path, { ...init, retries: init.retries ?? 0 });
+	return data;
 }
 
 export interface SiteContactPayload {
@@ -133,21 +148,30 @@ export async function postContact(payload: SiteContactPayload): Promise<void> {
  * 订阅三态结果 —— 本站据此还原原有行为:
  *   created        → 发欢迎信(只有真正插入的那一方发 ⇒ 并发不会重复发)
  *   reactivated    → 不发信
- *   already_active → 回 409「该邮箱已订阅」
+ *   already_active → 通常回 409「该邮箱已订阅」—— 但见下方 `retried` 字段的例外。
  */
 export type SubscribeOutcome = 'created' | 'reactivated' | 'already_active';
 
+/**
+ * review-fix (2026-12-27)：`retried` 标记这次调用内部是否发生过重试(见 site 契约 R1 review 加的
+ * `retries: 1`)。它存在的理由是一个具体的竞态:第一次尝试其实已经在排课系统那边插入成功并提
+ * 交,只是响应在 8s 超时窗口内的一次断连里丢了 —— 这时 `call()` 会把网络层异常当成"失败"自动重
+ * 试一次,而第二次尝试撞见自己刚插入的那一行,拿到的 outcome 是 `already_active`。
+ *
+ * 如果直接把这个 `already_active` 当成"访客本来就订阅过"回 409,就是在欺骗一个刚刚成功完成首次
+ * 订阅的访客——而且欢迎信也永远发不出去了(`created` 那次响应从未真正送达这里,没有任何代码路径
+ * 知道该发信)。调用方(`+server.ts` 的 `_subscribeDecision`)必须知道 `retried`,才能把"重试后看
+ * 到 already_active"和"没重试、确实是老订阅者"这两种情况分开处理。
+ */
 export async function postSubscribe(payload: {
 	email: string;
 	name?: string | null;
-}): Promise<SubscribeOutcome> {
-	const data = await call<{ outcome: SubscribeOutcome }>('/api/site/subscribe', {
-		method: 'POST',
-		body: payload,
-		timeoutMs: WRITE_TIMEOUT_MS,
-		retries: 1
-	});
-	return data.outcome;
+}): Promise<{ outcome: SubscribeOutcome; retried: boolean }> {
+	const { data, retried } = await callWithRetryInfo<{ outcome: SubscribeOutcome }>(
+		'/api/site/subscribe',
+		{ method: 'POST', body: payload, timeoutMs: WRITE_TIMEOUT_MS, retries: 1 }
+	);
+	return { outcome: data.outcome, retried };
 }
 
 /** 当前生效的弹窗(无则 null)。失败必须由调用方软降级 —— 见 popup-cache.ts。 */
