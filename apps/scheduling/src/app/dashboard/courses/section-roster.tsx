@@ -73,19 +73,29 @@ export default function SectionRoster({
     [students, query],
   )
 
+  function setEnrolled(studentId: string, enrolled: boolean) {
+    setEnrolledIds((prev) =>
+      enrolled ? [...prev, studentId] : prev.filter((id) => id !== studentId),
+    )
+  }
+
+  // 真乐观更新：点击的瞬间就翻转 enrolledIds，而不是等 enrollStudent/unenrollStudent 的网络往返
+  // 结束才翻转——否则 useTransition 的 pending 在同一个事件循环里同步置 true 触发重渲染，controlled
+  // checkbox 会按翻转前的旧状态被强制弹回并置灰，直到请求落地才跳回正确值，看起来像点了没反应。
+  // 失败时 setEnrolled 回滚，不留下和服务端不一致的勾选态。
   function toggle(studentId: string, checked: boolean) {
     setError(null)
+    setEnrolled(studentId, checked)
     startTransition(async () => {
       try {
         if (checked) {
           await enrollStudent({ studentId, sectionId })
-          setEnrolledIds((prev) => [...prev, studentId])
         } else {
           await unenrollStudent({ studentId, sectionId })
-          setEnrolledIds((prev) => prev.filter((id) => id !== studentId))
         }
         router.refresh()
       } catch (e) {
+        setEnrolled(studentId, !checked)
         setError(e instanceof Error ? e.message : checked ? '添加失败' : '移除失败')
       }
     })

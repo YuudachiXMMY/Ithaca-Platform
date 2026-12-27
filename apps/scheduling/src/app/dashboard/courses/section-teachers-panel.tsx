@@ -34,10 +34,10 @@ export default function SectionTeachersPanel({
   const [pending, startTransition] = useTransition()
   const router = useRouter()
 
-  // 勾选态是本地乐观态（种子来自 teachers prop），不是纯从 props 派生——如果直接用
-  // `teachers.map(t=>t.userId)` 算 checked，勾选后的 checkbox 会在 router.refresh() 回来之前被
-  // controlled input 按旧 props 弹回未勾选，和「勾选即时添加」的要求矛盾（section-roster.tsx 的
-  // enrolledIds 本就是这个写法，这里补齐保持两个选择器手感一致）。
+  // 勾选态是本地乐观态（种子来自 teachers prop），不是纯从 props 派生——否则每次点击都要等
+  // addSectionTeacher/removeSectionTeacher 的网络往返落地才翻转（见 toggle 内的乐观更新注释），
+  // 并且会在 router.refresh() 回来之前被 controlled input 按旧 props 弹回未勾选，和「勾选即时
+  // 添加」的要求矛盾（section-roster.tsx 的 enrolledIds 是同一个写法，这里保持两个选择器手感一致）。
   const [assignedIds, setAssignedIds] = useState<Set<string>>(
     () => new Set(teachers.map((t) => t.userId)),
   )
@@ -57,25 +57,35 @@ export default function SectionTeachersPanel({
     [rows, query],
   )
 
+  function setAssigned(userId: string, assigned: boolean) {
+    setAssignedIds((prev) => {
+      const next = new Set(prev)
+      if (assigned) next.add(userId)
+      else next.delete(userId)
+      return next
+    })
+  }
+
+  // 真乐观更新：点击的瞬间就翻转 assignedIds，而不是等 addSectionTeacher/removeSectionTeacher 的
+  // 网络往返结束才翻转——否则 useTransition 的 pending 在同一个事件循环里同步置 true 触发重渲染，
+  // controlled checkbox 会按翻转前的旧状态被强制弹回并置灰，直到请求落地才跳回正确值，看起来像点了
+  // 没反应。业务失败（res.ok===false）或网络失败都会 setAssigned 回滚。
   function toggle(userId: string, checked: boolean) {
     setError(null)
+    setAssigned(userId, checked)
     startTransition(async () => {
       try {
         const res = checked
           ? await addSectionTeacher({ sectionId, userId })
           : await removeSectionTeacher({ sectionId, userId })
         if (!res.ok) {
+          setAssigned(userId, !checked)
           setError(res.error)
           return
         }
-        setAssignedIds((prev) => {
-          const next = new Set(prev)
-          if (checked) next.add(userId)
-          else next.delete(userId)
-          return next
-        })
         router.refresh()
       } catch {
+        setAssigned(userId, !checked)
         setError(checked ? '添加失败，请重试' : '移除失败，请重试')
       }
     })
