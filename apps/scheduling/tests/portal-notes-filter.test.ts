@@ -188,6 +188,16 @@ describe('门户课节笔记卡片 — 从 Markdown 正文派生标题/摘要（
     expect(noteExcerpt(n)).toBe('含加粗与公式 的 正文。')
   })
 
+  it('摘要保留正文里字面的连字符，只剥除行首的列表项前缀（回归：曾把所有连字符当语法噪音剥除）', () => {
+    const n = note({
+      id: 'n1',
+      lessonId: 'l1',
+      sectionId: 'sec_a',
+      body: '# 标题\n\n- 列表项一\n含连字符的 token-12345 与日期 2026-01-01。',
+    })
+    expect(noteExcerpt(n)).toBe('列表项一 含连字符的 token-12345 与日期 2026-01-01。')
+  })
+
   it('摘要过长时按上限截断并加省略号', () => {
     const n = note({
       id: 'n1',
