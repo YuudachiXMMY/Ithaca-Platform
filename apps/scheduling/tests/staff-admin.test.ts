@@ -2,7 +2,15 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { eq, inArray, like, or } from 'drizzle-orm'
 import { db } from '@/db'
 import { adminDb } from '@/db/admin'
-import { organization, user, member, account, session, adminCapability } from '@/db/schema'
+import {
+  organization,
+  user,
+  member,
+  account,
+  session,
+  adminCapability,
+  accessAuditLog,
+} from '@/db/schema'
 import type { AuthContext } from '@/auth/context'
 import {
   createStaffUserCore,
@@ -11,6 +19,7 @@ import {
   reactivateStaffCore,
 } from '@/auth/staff'
 import { listAdminCapabilities, DEFAULT_ADMIN_CAPABILITIES } from '@/auth/admin-capabilities'
+import { listRecentAccessAudit } from '@/auth/access-audit'
 
 // Staff-account cores (/dashboard/users teachers/admins tabs), proven against a live DB — mirrors
 // portal-admin.test.ts. Covers: tiered create (admin can mint teacher, NOT admin; super can mint admin),
@@ -61,6 +70,8 @@ const cleanup = async () => {
     // admin_capability 带 tenant_id、受 RLS 约束 —— 普通 db(app_rt)没设 GUC 的裸删会无声匹配
     // 0 行，清理必须走 adminDb(绕过 RLS，tests/ 的合法用法，见 src/db/admin.ts 顶部说明)。
     await adminDb.delete(adminCapability).where(inArray(adminCapability.userId, ids))
+    // access_audit_log 同 adminCapability：带 tenant_id、受 RLS 约束，裸 db 删除会无声匹配 0 行。
+    await adminDb.delete(accessAuditLog).where(inArray(accessAuditLog.targetUserId, ids))
     await db.delete(member).where(inArray(member.userId, ids))
     await db.delete(account).where(inArray(account.userId, ids))
     await db.delete(user).where(inArray(user.id, ids))
@@ -240,6 +251,12 @@ describe('staff-management cores — create / role / deactivate (DB integration)
     await reactivateStaffCore(adminCtx(), t.userId)
     const [u2] = await db.select({ banned: user.banned }).from(user).where(eq(user.id, t.userId))
     expect(u2.banned).toBe(false)
+
+    // production-audit (2026-12-17)：deactivate/reactivate 现在和封禁/解封同一个事务写审计行。
+    const entries = await listRecentAccessAudit(adminCtx())
+    const forTarget = entries.filter((e) => e.targetUserId === t.userId)
+    expect(forTarget.map((e) => e.action)).toEqual(['reactivate_staff', 'deactivate_staff']) // 最新在前
+    expect(forTarget.every((e) => e.actorUserId === adminId)).toBe(true)
   })
 
   it('cannot deactivate yourself', async () => {

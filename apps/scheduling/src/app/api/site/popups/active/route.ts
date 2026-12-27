@@ -1,4 +1,4 @@
-import { checkIngestSecret } from '@/lib/site/ingest-auth'
+import { checkIngestSecret, checkIngestRateLimit } from '@/lib/site/ingest-auth'
 import { getActivePopupCore } from '@/lib/site/ingest-core'
 
 // 官网 /api/popups/active 的数据来源。
@@ -12,9 +12,15 @@ import { getActivePopupCore } from '@/lib/site/ingest-core'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+// 比 contact/subscribe 宽得多:这条路径在官网每个公开页面的热路径上(见上方注释的 QPS 估算)，
+// 限流是为了兜住密钥泄露/故障重试风暴这类异常流量,不该误伤正常的多实例官网部署。
+const RATE_LIMIT = { limit: 300, windowMs: 60_000 }
+
 export async function GET(req: Request) {
   const denied = checkIngestSecret(req)
   if (denied) return denied
+  const limited = checkIngestRateLimit('popups-active', RATE_LIMIT)
+  if (limited) return limited
 
   try {
     const activePopup = await getActivePopupCore()

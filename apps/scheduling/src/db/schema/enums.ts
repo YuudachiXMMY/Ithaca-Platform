@@ -55,4 +55,6 @@ export const accessAuditAction = pgEnum('access_audit_action', [
   'update_capabilities',
   'impersonate',
   'stop_impersonate',
+  'deactivate_staff',
+  'reactivate_staff',
 ])

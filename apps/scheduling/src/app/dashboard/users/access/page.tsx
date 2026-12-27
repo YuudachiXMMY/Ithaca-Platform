@@ -22,6 +22,8 @@ const AUDIT_ACTION_LABEL: Record<(typeof ACCESS_AUDIT_ACTIONS)[number], string> 
   update_capabilities: '调整权限',
   impersonate: '开始代登预览',
   stop_impersonate: '退出代登预览',
+  deactivate_staff: '停用账号',
+  reactivate_staff: '启用账号',
 }
 
 // M3.2: 管理员细颗粒权限管理，仅超管(ctx.isPlatformAdmin)可见 —— 跟 /dashboard/site 的
