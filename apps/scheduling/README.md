@@ -139,6 +139,30 @@ Platform-independent requirements:
   → migrate → seed admin → serve. **The order is load-bearing** and step 2 *modifies data*
   (it cancels the later lesson of each pre-0015 same-room overlap). See [`CLAUDE.md`](CLAUDE.md).
 
+### Rollback
+
+A plain code-only rollback (redeploy the previous image/commit, DB untouched) is safe for
+almost every release. **One migration pair is the exception:** `drizzle/0027_token_resolver_functions.sql`
++ `0028_drop_token_lookup_policies.sql` ship together in a single release
+([`docs/adr/0004-token-resolver-functions.md`](docs/adr/0004-token-resolver-functions.md)). If
+you ever roll back application code to a commit that predates 0027 while the database is still
+at 0028, every `/s/<token>`, `/sec/<token>` and `.ics` calendar-feed route **404s silently** —
+RLS reads 0 rows rather than erroring, nothing logs, and `/api/health` stays green (it only
+probes `organization`, which has no RLS). `scripts/verify-token-resolvers.ts` catches this on
+the *next* boot by refusing to start, but during the rollback window itself there is no alert.
+
+If that scenario happens, restore the dropped policies by hand before/alongside the app
+rollback — paste into `psql` against the target database:
+
+```sql
+CREATE POLICY "token_lookup" ON "share_link"        FOR SELECT USING (true);
+CREATE POLICY "token_lookup" ON "section_share_link" FOR SELECT USING (true);
+CREATE POLICY "token_lookup" ON "calendar_feed"      FOR SELECT USING (true);
+```
+
+This only matters if the rollback target predates commit-range 0027/0028. A rollback within or
+after that range needs nothing extra.
+
 ### Reminders — must be an external scheduler
 
 Lesson reminders (24h + 1h before each lesson) are dispatched by an **external scheduler**, not an in-process
