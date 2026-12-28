@@ -86,7 +86,7 @@ Next.js 16 App Router（React 19 · Turbopack · output: 'standalone'）
 | `src/lib/*` | 业务核心逻辑，一律是可单测的纯函数 / core 函数（见下） |
 | `src/lib/site/` | 官网控制台与写入端点的后端：`ingest-auth` `ingest-core` `admin-core` `campaigns-core` `recipients` `popup-active` `csv` `schemas` `authz` … |
 | `src/mcp/` | `register-tools.ts`（8 个 MCP 工具）+ `message.ts` |
-| `src/instrumentation.ts` + `src/instrumentation-client.ts` + `src/sentry.{server,edge}.config.ts` | 运行时错误上报（Sentry）。`SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN` 未设就不初始化。Server Actions 的错误不走 `onRequestError`，已在各自 catch 块里手动补 `Sentry.captureException` |
+| `src/instrumentation.ts` + `src/instrumentation-client.ts` + `src/sentry.{server,edge}.config.ts` + `src/sentry-data-collection.ts` | 运行时错误上报（Sentry）。`SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN` 未设就不初始化。Server Actions 的错误不走 `onRequestError`，已在各自 catch 块里手动补 `Sentry.captureException`。三处 `Sentry.init` 共用 `sentry-data-collection.ts` 的 `dataCollection`，把 v11 比 v10 宽松得多的默认值（httpBodies 全量收集、databaseQueryData 默认 true、cookies 默认收集）收紧回去 |
 | `scripts/` | 运维与守卫脚本（见下） |
 | `drizzle/` | 29 个**单向**迁移 + `meta/`。`0026` 启用 RLS，`0027`+`0028` 把 token 解析收进 SECURITY DEFINER 函数 |
 | `tests/` | 100 个 vitest 单测 + `tests/e2e/` 的 19 个 Playwright spec |
