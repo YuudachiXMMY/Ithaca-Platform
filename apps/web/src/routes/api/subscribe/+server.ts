@@ -1,6 +1,11 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { z } from 'zod';
-import { postSubscribe, SiteApiError, type SubscribeOutcome } from '$lib/server/site-api';
+import {
+	postSubscribe,
+	SiteApiError,
+	type SubscribeOutcome,
+	type RetryCause
+} from '$lib/server/site-api';
 import { guardPublicPost } from '$lib/server/guard';
 import { parseJsonBody } from '$lib/server/validation';
 import { sendMail } from '$lib/server/mail';
@@ -56,22 +61,31 @@ export function _welcomeEmail(input: { name?: string | null; locale?: 'en' | 'zh
 type SubscribeDecision = { kind: 'duplicate' } | { kind: 'success'; sendWelcome: boolean };
 
 /**
- * `outcome` + `retried` → 该给访客什么响应，拆成 PURE 函数的理由和 `_welcomeEmail` 一样：不必
- * mock env/fetch 就能钉住这条判别式。
+ * `outcome` + `retriedAfter` → 该给访客什么响应，拆成 PURE 函数的理由和 `_welcomeEmail` 一样：
+ * 不必 mock env/fetch 就能钉住这条判别式。
  *
- * review-fix (2026-12-27)：`already_active` 本身不等于"这次提交是多余的"。`postSubscribe` 的
- * `retried` 为真时，说明这次调用内部已经自动重试过一次——最可能的原因是第一次尝试其实已经在
- * 排课系统那边插入成功并提交，只是响应在网络上丢了（`site-api.ts` 的 8s 超时窗口内断连），
- * 第二次尝试才撞见自己刚插入的那一行。把这种情况当 409 回给访客，等于告诉一个刚刚成功完成首次
- * 订阅的人"你已经订阅过了"——这是本函数要堵住的用户可见错误。
+ * review-fix (2026-12-27)：`already_active` 本身不等于"这次提交是多余的"。`retriedAfter` 为
+ * `'serverError'` 时，下游（`recordSubscribeCore`）只在这次请求自己的插入没有提交时才会让路由
+ * 层返回 5xx（见 `site-api.ts` 的 `retryCauseFor` 注释），所以随后看到的 `already_active` 一定
+ * 是提交前就存在的老订阅者，和没有重试时一样没有歧义，按 409 处理。`retriedAfter` 为
+ * `'network'` 时情况不同：第一次尝试的失败没有 HTTP status，无法确认请求是否真的到达过下游，
+ * 也就无法排除"其实已经插入成功并提交，只是响应在网络上丢了"——这时若仍把 `already_active` 当
+ * 409 回给访客，就可能欺骗一个刚刚成功完成首次订阅的人，说"你已经订阅过了"，而且欢迎信也永远
+ * 发不出去了（`created` 那次真正的响应从未送达这里，没有任何代码路径知道该发信）——这是本函数
+ * 要堵住的用户可见错误。
  *
- * 所以只有 `!retried` 时的 `already_active` 才是"确实是老订阅者"，按 409 处理；`retried` 时一律
- * 按成功处理。唯一遗留的、已知且窄范围的代价：那个竞态窗口里发不出欢迎信——`created` 那次真正
- * 的响应从未送达这里，没有任何代码路径知道该发信。这和 `ingest-core.ts` 里 `contact_messages`
- * 的重复行风险同属"重试 + 无请求去重键"这一类已接受的窄范围代价，留给未来引入幂等键时一并解决。
+ * 所以只有 `retriedAfter !== 'network'`（没有重试，或重试原因是 `'serverError'`）时的
+ * `already_active` 才按 409 处理；`'network'` 时一律按成功处理。这不是零代价：`'network'`
+ * 重试之后，无法区分"自己的插入成功、响应丢了"与"请求根本没到达、而这个邮箱恰好本来就是老订阅
+ * 者"——后一种情况下访客会拿到一个看起来成功、实际什么都没发生的响应（不报错也不发欢迎信）。
+ * 这和 `ingest-core.ts` 里 `contact_messages` 的重复行风险同属"重试 + 无请求去重键"这一类已
+ * 接受的窄范围代价，留给未来引入幂等键时一并解决。
  */
-export function _subscribeDecision(outcome: SubscribeOutcome, retried: boolean): SubscribeDecision {
-	if (outcome === 'already_active' && !retried) return { kind: 'duplicate' };
+export function _subscribeDecision(
+	outcome: SubscribeOutcome,
+	retriedAfter: RetryCause | undefined
+): SubscribeDecision {
+	if (outcome === 'already_active' && retriedAfter !== 'network') return { kind: 'duplicate' };
 	return { kind: 'success', sendWelcome: outcome === 'created' };
 }
 
@@ -101,12 +115,12 @@ export const POST: RequestHandler = async (event) => {
 		//                    gets exactly one welcome mail (the TOCTOU fix from #29 survives).
 		//   reactivated    → previously unsubscribed, now restored. No welcome mail (they have had
 		//                    one before), and their existing name is kept when this request omits it.
-		//   already_active → 409 when this call did NOT retry; see `_subscribeDecision` for why a
-		//                    retried call changes that.
+		//   already_active → 409 unless this call retried after a network-layer failure; see
+		//                    `_subscribeDecision` for why that one case changes the answer.
 		//
 		// Collapsing this to a boolean would silently lose two of those three behaviours.
-		const { outcome, retried } = await postSubscribe({ email, name });
-		const decision = _subscribeDecision(outcome, retried);
+		const { outcome, retriedAfter } = await postSubscribe({ email, name });
+		const decision = _subscribeDecision(outcome, retriedAfter);
 		if (decision.kind === 'duplicate') {
 			// The `error` string is diagnostic only — it is English and NOT user-facing. NewsletterForm
 			// renders its own `m.newsletter_alreadySubscribed()` keyed on the 409, because this is a
