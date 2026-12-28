@@ -1,4 +1,5 @@
 import 'server-only'
+import * as Sentry from '@sentry/nextjs'
 import webpush from 'web-push'
 import { and, eq } from 'drizzle-orm'
 import { env } from '@/env'
@@ -60,6 +61,7 @@ export async function sendPushToUserCore(
         // B48: surface every OTHER failure (401/403 bad-or-rotated VAPID, 400/413/429, network errors
         // with no statusCode). Swallowing them means a misconfigured key drops every push with zero
         // operator signal — discoverable only via user complaints, with no log to diagnose.
+        Sentry.captureException(e)
         console.error('push: sendNotification failed', {
           userId,
           subId: s.id,

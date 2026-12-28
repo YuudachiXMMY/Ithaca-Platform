@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { z } from 'zod'
 import { and, eq, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -94,6 +95,7 @@ export async function archiveCourse(id: string): Promise<CourseResult> {
     revalidatePath('/dashboard/courses')
     return { ok: true, course: row }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('archiveCourse failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权归档该课程' }
     return { ok: false, error: e instanceof Error ? e.message : '归档失败' }
@@ -111,6 +113,7 @@ export async function restoreCourse(id: string): Promise<CourseResult> {
     revalidatePath('/dashboard/courses')
     return { ok: true, course: row }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('restoreCourse failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权恢复该课程' }
     return { ok: false, error: e instanceof Error ? e.message : '恢复失败' }

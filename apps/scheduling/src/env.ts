@@ -77,16 +77,28 @@ export const env = createEnv({
     // OPTIONAL 以便本项目在官网还没接上时也能启动 —— 未设置时这些端点保持 401 惰性，
     // 绝不 fail-open(见 src/app/api/site/_auth.ts)。生成:openssl rand -base64 48
     SITE_INGEST_SECRET: z.string().min(32).optional(),
+    // 运行时错误上报(Sentry)。ALL OPTIONAL,照本文件一贯的"未配置即惰性"约定:DSN 未设时
+    // sentry.server.config.ts / sentry.edge.config.ts 根本不调用 Sentry.init,零行为变化。
+    SENTRY_DSN: z.url().optional(),
+    SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+    // 仅 next.config.ts 在构建期读取,用于给 withSentryConfig 上传 source map;运行时不使用。
+    // 三者缺任何一个都会让 next.config.ts 跳过 withSentryConfig 包装(见该文件注释),不是失败项。
+    SENTRY_ORG: z.string().min(1).optional(),
+    SENTRY_PROJECT: z.string().min(1).optional(),
+    SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.url(),
     // P7b: VAPID public key, inlined into the client bundle at build (same value as VAPID_PUBLIC_KEY).
     // When unset the subscribe button hides and subscribeToPush() returns null.
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().optional(),
+    // 浏览器端 Sentry DSN(与 SENTRY_DSN 同值即可)。未设时 instrumentation-client.ts 不初始化。
+    NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
   },
   experimental__runtimeEnv: {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
   },
   emptyStringAsUndefined: true,
   // DEVIATION: allow container builds (no secrets in the build context) to skip validation.

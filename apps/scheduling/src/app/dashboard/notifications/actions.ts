@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
@@ -15,6 +16,7 @@ export async function markNotificationRead(id: string): Promise<NotificationActi
     revalidatePath('/dashboard/notifications')
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('markNotificationRead failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '操作失败' }
   }
@@ -28,6 +30,7 @@ export async function markAllNotificationsRead(): Promise<NotificationActionResu
     revalidatePath('/dashboard/notifications')
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('markAllNotificationsRead failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '操作失败' }
   }

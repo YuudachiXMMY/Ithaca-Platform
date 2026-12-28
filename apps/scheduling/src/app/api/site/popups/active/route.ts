@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { checkIngestSecret, checkIngestRateLimit } from '@/lib/site/ingest-auth'
 import { getActivePopupCore } from '@/lib/site/ingest-core'
 
@@ -26,6 +27,7 @@ export async function GET(req: Request) {
     const activePopup = await getActivePopupCore()
     return Response.json({ success: true, data: activePopup })
   } catch (e) {
+    Sentry.captureException(e)
     console.error('[api/site/popups/active] 读取失败', e)
     return Response.json({ success: false, error: 'internal error' }, { status: 500 })
   }

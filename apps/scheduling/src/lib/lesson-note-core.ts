@@ -1,4 +1,5 @@
 import 'server-only'
+import * as Sentry from '@sentry/nextjs'
 import { and, eq, isNull } from 'drizzle-orm'
 import { forTenant } from '@/db/tenant'
 import { note, lesson } from '@/db/schema'
@@ -51,6 +52,7 @@ export async function upsertSharedNoteCore(
       const lessonRow = await forTenant(ctx).findById(lesson, data.lessonId)
       if (lessonRow) await notifyNoteSharedCore(ctx, lessonRow)
     } catch (e) {
+      Sentry.captureException(e)
       console.error('notify note shared failed', e)
     }
   }

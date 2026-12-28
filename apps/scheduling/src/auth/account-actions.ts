@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { headers } from 'next/headers'
 import { z } from 'zod'
 import { auth } from '@/auth/auth'
@@ -61,6 +62,7 @@ export async function changeOwnPassword(
     resetRateLimit(`change-pw:${ctx.userId}`)
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('changeOwnPassword failed', e)
     // Better Auth throws an APIError with body.code === 'INVALID_PASSWORD' when the current password is
     // wrong. Map it to a Chinese message instead of leaking the opaque code. Read defensively (the shape is

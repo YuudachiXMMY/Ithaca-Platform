@@ -1,4 +1,5 @@
 import 'server-only'
+import * as Sentry from '@sentry/nextjs'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { auth } from '@/auth/auth'
@@ -122,6 +123,7 @@ export async function createStaffUserCore(
     try {
       await seedDefaultAdminCapabilities(ctx, userId)
     } catch (e) {
+      Sentry.captureException(e)
       console.error(
         'createStaffUserCore: seedDefaultAdminCapabilities failed after user creation succeeded',
         {

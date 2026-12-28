@@ -25,6 +25,7 @@ surfaces: the official website's ingest endpoints (`/api/site/*`) and a Claude M
 | Auth | Better Auth 1.7 (organization + admin plugins) |
 | IDs | `text` + `nanoid` (non-guessable, tenant-safe) |
 | Tenancy | every domain table carries `tenant_id`; the only trusted tenant is `session.activeOrganizationId` |
+| Error monitoring | `@sentry/nextjs`, optional — unset `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN` means `Sentry.init` is never called, not a degraded mode |
 
 ## Local development
 

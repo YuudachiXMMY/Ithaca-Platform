@@ -1,4 +1,5 @@
 import 'server-only'
+import * as Sentry from '@sentry/nextjs'
 import { and, desc, eq, lt, notInArray, or } from 'drizzle-orm'
 import { db } from '@/db'
 import { emailCampaign, emailDelivery, subscriber } from '@/db/schema'
@@ -178,6 +179,7 @@ export async function sendCampaignCore(ctx: AuthContext, id: string): Promise<Se
   } catch (error) {
     // BusinessError 是我们自己抛的、已经把状态置好的受控分支 —— 原样上抛，不要再翻一次状态。
     if (error instanceof BusinessError) throw error
+    Sentry.captureException(error)
     console.error('[site/campaign] 群发失败', error)
     await db.update(emailCampaign).set({ status: 'failed' }).where(eq(emailCampaign.id, id))
     throw new BusinessError('发送失败，请稍后重试')

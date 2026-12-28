@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
 import { acknowledgeCrossBorderAiCore } from '@/lib/report-consent'
@@ -15,6 +16,7 @@ export async function acknowledgeCrossBorderAi(): Promise<{ ok: boolean; error?:
     await acknowledgeCrossBorderAiCore(ctx)
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('acknowledgeCrossBorderAi failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '确认失败' }
   }

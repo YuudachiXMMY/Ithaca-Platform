@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
 import { saveSubscriptionCore, removeSubscriptionCore } from '@/lib/push-core'
@@ -19,6 +20,7 @@ export async function subscribeToPushAction(sub: PushSubscriptionJSON): Promise<
     await saveSubscriptionCore(ctx, { endpoint, p256dh, auth })
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('subscribeToPushAction failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '订阅失败' }
   }
@@ -31,6 +33,7 @@ export async function unsubscribeFromPushAction(endpoint: string): Promise<PushA
     await removeSubscriptionCore(ctx, endpoint)
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('unsubscribeFromPushAction failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '取消订阅失败' }
   }

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import type { NextConfig } from 'next'
+import { withSentryConfig } from '@sentry/nextjs/config'
 import './src/env' // validate env at build/boot; throws early if any var is missing
 import { securityHeaders } from './src/lib/security-headers'
 
@@ -82,4 +83,18 @@ const nextConfig: NextConfig = {
   // Do NOT add a webpack() config — Turbopack build fails if one is present.
 }
 
-export default nextConfig
+// Source-map upload is opt-in: withSentryConfig needs SENTRY_ORG + SENTRY_PROJECT (which project
+// to upload to) and SENTRY_AUTH_TOKEN (build-time secret). Missing any of the three means nobody
+// has set up the Sentry project yet — ship the plain config instead of wrapping, so error capture
+// (instrumentation.ts) keeps working without readable stack traces rather than failing the build.
+const sentryBuildConfigured =
+  !!process.env.SENTRY_ORG && !!process.env.SENTRY_PROJECT && !!process.env.SENTRY_AUTH_TOKEN
+
+export default sentryBuildConfigured
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      // Only print source-map upload logs in CI, not on every local dev build.
+      silent: !process.env.CI,
+    })
+  : nextConfig

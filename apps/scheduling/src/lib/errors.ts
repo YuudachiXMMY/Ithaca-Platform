@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 // When an insert/update slips past the app pre-check (race, or a code path that forgot to check),
 // the GiST constraint raises SQLSTATE 23P01. Translate it into a domain error. (P2-3)
 export class ConflictError extends Error {
@@ -42,6 +43,7 @@ export function toPortalActionError(e: unknown, fallback: string): { ok: false; 
     }
     return { ok: false, error: (code && map[code]) || '无权执行该操作' }
   }
+  Sentry.captureException(e)
   console.error('portal action failed', e)
   return { ok: false, error: fallback }
 }

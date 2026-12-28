@@ -1,4 +1,5 @@
 import 'server-only'
+import * as Sentry from '@sentry/nextjs'
 import { z } from 'zod'
 import { and, count, eq, sql } from 'drizzle-orm'
 import type { AuthContext } from '@/auth/context'
@@ -208,6 +209,7 @@ export async function approveRescheduleRequestCore(
     const movedLesson = await forTenant(ctx).findById(lesson, req.lessonId)
     if (movedLesson) await notifyRescheduleOutcomeCore(ctx, claimed, movedLesson, 'approved')
   } catch (e) {
+    Sentry.captureException(e)
     console.error('notify reschedule approved failed', e)
   }
   return { ok: true, request: claimed, event }
@@ -247,6 +249,7 @@ export async function rejectRescheduleRequestCore(
     const reqLesson = await forTenant(ctx).findById(lesson, req.lessonId)
     if (reqLesson) await notifyRescheduleOutcomeCore(ctx, updated, reqLesson, 'rejected')
   } catch (e) {
+    Sentry.captureException(e)
     console.error('notify reschedule rejected failed', e)
   }
   return updated

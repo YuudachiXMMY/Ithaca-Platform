@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { checkIngestSecret, checkIngestRateLimit } from '@/lib/site/ingest-auth'
 import { recordContactCore, IngestValidationError } from '@/lib/site/ingest-core'
 
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
     // 500:本项目这边的故障。官网必须据此**明确失败**而不是假装成功 —— 悄悄丢掉一条询盘
     // 比报错糟得多(这是选 B 架构时就接受的代价:官网表单硬依赖本项目在线)。
     // 内部错误消息不外传(CWE-209),只留在本项目日志里。
+    Sentry.captureException(e)
     console.error('[api/site/contact] 写入失败', e)
     return Response.json({ success: false, error: 'internal error' }, { status: 500 })
   }

@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { z } from 'zod'
 import { inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -75,6 +76,7 @@ export async function createReportDraft(input: CreateReportInput): Promise<Repor
     return { ok: true, report: row }
   } catch (e) {
     // Keep the stack in server logs (the redacted message is all the client would otherwise get).
+    Sentry.captureException(e)
     console.error('createReportDraft failed', e)
     // H3: a fresh org must acknowledge cross-border AI processing before its first draft.
     if (e instanceof CrossBorderAiAckRequiredError) {
@@ -105,6 +107,7 @@ export async function updateReportNarrative(input: UpdateReportInput): Promise<R
     revalidatePath('/dashboard/reports')
     return { ok: true, report: row }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('updateReportNarrative failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '保存失败' }
   }
@@ -123,6 +126,7 @@ export async function approveReport(id: string): Promise<ReportResult> {
     revalidatePath('/dashboard/reports')
     return { ok: true, report: row }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('approveReport failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '批准失败' }
   }

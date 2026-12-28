@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
@@ -35,6 +36,7 @@ export async function approveRescheduleRequest(id: string): Promise<ApproveActio
     }
     return res
   } catch (e) {
+    Sentry.captureException(e)
     console.error('approveRescheduleRequest failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '审批失败' }
   }
@@ -52,6 +54,7 @@ export async function rejectRescheduleRequest(
     revalidatePath('/dashboard/reschedule')
     return { ok: true, request: row }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('rejectRescheduleRequest failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '拒绝失败' }
   }

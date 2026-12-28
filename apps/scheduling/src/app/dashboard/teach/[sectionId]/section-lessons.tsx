@@ -1,5 +1,6 @@
 'use client'
 
+import * as Sentry from '@sentry/nextjs'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { DateTime } from 'luxon'
@@ -198,6 +199,7 @@ export default function SectionLessons({
       } catch (e) {
         // Log the underlying failure (expired session / transient network) so it's diagnosable; the user
         // still only sees the generic retry message.
+        Sentry.captureException(e)
         console.error('addSessionsAction failed', e)
         setAddError('添加课节失败，请重试')
       }
@@ -234,6 +236,7 @@ export default function SectionLessons({
         router.refresh()
       } catch (e) {
         // Log the underlying failure so it's diagnosable; the user still only sees the generic message.
+        Sentry.captureException(e)
         console.error('cancelLessonsAction failed', e)
         setDeleteError('删除失败，请重试')
       }
