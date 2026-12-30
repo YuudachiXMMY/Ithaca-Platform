@@ -46,9 +46,9 @@ export async function createStaffUser(input: CreateStaffInput): Promise<CreateSt
     revalidatePath('/dashboard/users')
     return { ok: true, ...res }
   } catch (e) {
-    Sentry.captureException(e)
     console.error('createStaffUser failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权新建该员工' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '新建员工失败' }
   }
 }
@@ -62,9 +62,9 @@ export async function setStaffRole(targetUserId: string, newRole: string): Promi
     revalidatePath('/dashboard/users')
     return { ok: true }
   } catch (e) {
-    Sentry.captureException(e)
     console.error('setStaffRole failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权修改角色' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '修改角色失败' }
   }
 }
@@ -78,9 +78,9 @@ export async function deactivateStaff(targetUserId: string): Promise<MutResult> 
     revalidatePath('/dashboard/users')
     return { ok: true }
   } catch (e) {
-    Sentry.captureException(e)
     console.error('deactivateStaff failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权停用该员工' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '停用失败' }
   }
 }
@@ -108,9 +108,9 @@ export async function resetUserPassword(
     revalidatePath('/dashboard/users')
     return { ok: true }
   } catch (e) {
-    Sentry.captureException(e)
     console.error('resetUserPassword failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权重置该账号密码' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '重置密码失败' }
   }
 }
@@ -124,9 +124,9 @@ export async function reactivateStaff(targetUserId: string): Promise<MutResult> 
     revalidatePath('/dashboard/users')
     return { ok: true }
   } catch (e) {
-    Sentry.captureException(e)
     console.error('reactivateStaff failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权启用该员工' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '启用失败' }
   }
 }
@@ -155,11 +155,11 @@ async function exportStaffRows(kind: 'teacher' | 'admin'): Promise<ExportResult>
       ]),
     }
   } catch (e) {
-    Sentry.captureException(e)
     console.error('exportStaffRows failed', e)
     // R3 review：同文件其余 action 都会把 AuthError 翻译成具体的中文拒绝文案，这里原来漏了，
     // 无权限/未授予 exports 能力时用户看到的是笼统的"导出失败"而不是"无权导出"。
     if (e instanceof AuthError) return { ok: false, error: '无权导出' }
+    Sentry.captureException(e)
     return { ok: false, error: '导出失败' }
   }
 }

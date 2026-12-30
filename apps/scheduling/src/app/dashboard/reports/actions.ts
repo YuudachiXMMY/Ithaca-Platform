@@ -76,7 +76,6 @@ export async function createReportDraft(input: CreateReportInput): Promise<Repor
     return { ok: true, report: row }
   } catch (e) {
     // Keep the stack in server logs (the redacted message is all the client would otherwise get).
-    Sentry.captureException(e)
     console.error('createReportDraft failed', e)
     // H3: a fresh org must acknowledge cross-border AI processing before its first draft.
     if (e instanceof CrossBorderAiAckRequiredError) {
@@ -87,6 +86,7 @@ export async function createReportDraft(input: CreateReportInput): Promise<Repor
         needsCrossBorderAck: true,
       }
     }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '生成报告失败' }
   }
 }
