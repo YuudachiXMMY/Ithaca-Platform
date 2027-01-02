@@ -27,6 +27,14 @@ vi.mock('@/auth/context', async (importActual) => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
+// review-pr #56 的 Important 发现：这两个 action 漏了 0cec6ce 对其余 6 个文件做的"先过滤已知
+// BusinessError、命中就直接返回，落到 fallback 才上报 Sentry"顺序修复。下面的 captureExceptionMock
+// 用来钉住它——没有它，并发审批/拒绝的正常竞态会被当真实异常上报。
+// vi.mock 工厂会被提升到文件最顶端，早于下面静态 import 触发的模块加载——必须用 vi.hoisted
+// 让 captureExceptionMock 的初始化跟着一起提升，否则工厂执行时它还在 TDZ 里。
+const { captureExceptionMock } = vi.hoisted(() => ({ captureExceptionMock: vi.fn() }))
+vi.mock('@sentry/nextjs', () => ({ captureException: captureExceptionMock }))
+
 import {
   approveRescheduleRequest,
   rejectRescheduleRequest,
@@ -170,5 +178,41 @@ describe('approveRescheduleRequest / rejectRescheduleRequest — M3 schedule cap
     asActor(ownerCtx)
     const res = await rejectRescheduleRequest(reqId)
     expect(res.ok).toBe(true)
+  })
+})
+
+describe('approveRescheduleRequest / rejectRescheduleRequest — Sentry 上报跳过已知业务错误', () => {
+  beforeEach(seed)
+  afterAll(cleanup)
+
+  it('并发二次批准命中 BusinessError(申请已处理) 时不应上报 Sentry', async () => {
+    asActor(ownerCtx)
+    const first = await approveRescheduleRequest(reqId)
+    expect(first.ok).toBe(true)
+    captureExceptionMock.mockClear()
+    const second = await approveRescheduleRequest(reqId)
+    expect(second).toMatchObject({ ok: false, error: '申请已处理' })
+    expect(captureExceptionMock).not.toHaveBeenCalled()
+  })
+
+  it('并发二次拒绝命中 BusinessError(申请已处理) 时不应上报 Sentry', async () => {
+    asActor(ownerCtx)
+    const first = await rejectRescheduleRequest(reqId)
+    expect(first.ok).toBe(true)
+    captureExceptionMock.mockClear()
+    const second = await rejectRescheduleRequest(reqId)
+    expect(second).toMatchObject({ ok: false, error: '申请已处理' })
+    expect(captureExceptionMock).not.toHaveBeenCalled()
+  })
+
+  // 反例：证明上面两条"不上报"不是因为 Sentry 被整体静音了——一个真正意外的错误(备注超长
+  // 触发 rejectRescheduleNoteSchema 的 ZodError，不是 BusinessError)必须仍然落到 fallback
+  // 分支并调用 Sentry.captureException。
+  it('真正意外的错误(备注超长触发 ZodError)仍然会上报 Sentry', async () => {
+    asActor(ownerCtx)
+    captureExceptionMock.mockClear()
+    const res = await rejectRescheduleRequest(reqId, 'x'.repeat(501))
+    expect(res.ok).toBe(false)
+    expect(captureExceptionMock).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { scrubTokenFromRequestUrl, sentryBeforeSend } from '@/sentry-url-scrub'
 
 // 照本仓库"未配置即惰性，而非 fail-open"的约定(SITE_INGEST_SECRET/CRON_SECRET 同理):
 // SENTRY_DSN 未设时，sentry.server.config.ts / sentry.edge.config.ts 必须完全不调用
@@ -48,6 +49,15 @@ describe('sentry.server.config — 惰性初始化', () => {
       },
     })
   })
+
+  // dataCollection 管不到 URL 路径，见下面 sentry-url-scrub 的 describe block——这里只钉住
+  // scrubber 真的被接进了 Sentry.init，不只是定义了却忘记接上。
+  it('SENTRY_DSN 设置时接上 beforeSend 的 URL scrubber', async () => {
+    vi.resetModules()
+    vi.stubEnv('SENTRY_DSN', 'https://key@o0.ingest.sentry.io/0')
+    await import('@/sentry.server.config')
+    expect(initMock.mock.calls[0][0].beforeSend).toBeTypeOf('function')
+  })
 })
 
 describe('sentry.edge.config — 惰性初始化', () => {
@@ -72,6 +82,54 @@ describe('sentry.edge.config — 惰性初始化', () => {
         httpBodies: [],
         databaseQueryData: false,
       },
+      beforeSend: expect.any(Function),
     })
+  })
+})
+
+// review-pr #56 的 Critical 发现：dataCollection 从不清洗 URL 路径本身，/s/<token>、
+// /sec/<token>、/api/calendar/<token>(.../section/<token>) 这四条无鉴权公开路由把 token
+// 塞进路径段，未捕获异常经 onRequestError 会把完整 URL 原样上报给 Sentry。
+describe('sentry-url-scrub — 公开路由的 token 路径段', () => {
+  it('清洗 /s/<token>', () => {
+    expect(scrubTokenFromRequestUrl('https://dashboard.ithacateens.com/s/abc123XYZ')).toBe(
+      'https://dashboard.ithacateens.com/s/[redacted]',
+    )
+  })
+
+  it('清洗 /sec/<token>，且不会被 /s/ 的模式误伤(前缀不同)', () => {
+    expect(scrubTokenFromRequestUrl('/sec/secretTokenHere?foo=bar')).toBe(
+      '/sec/[redacted]?foo=bar',
+    )
+  })
+
+  it('清洗 /api/calendar/<token>(学生 iCal feed)', () => {
+    expect(scrubTokenFromRequestUrl('/api/calendar/studentTokenValue')).toBe(
+      '/api/calendar/[redacted]',
+    )
+  })
+
+  it('清洗 /api/calendar/section/<token>(班级 iCal feed)，保留 section/ 段', () => {
+    expect(scrubTokenFromRequestUrl('/api/calendar/section/sectionTokenValue')).toBe(
+      '/api/calendar/section/[redacted]',
+    )
+  })
+
+  it('不触碰无关路径，例如 /dashboard/schedule', () => {
+    expect(scrubTokenFromRequestUrl('/dashboard/schedule')).toBe('/dashboard/schedule')
+  })
+
+  it('sentryBeforeSend 原地改写 event.request.url 并保留事件其余字段', () => {
+    const event = { request: { url: '/s/leakedToken', method: 'GET' }, level: 'error' as const }
+    const result = sentryBeforeSend(event as never, {} as never)
+    expect(result).toMatchObject({
+      request: { url: '/s/[redacted]', method: 'GET' },
+      level: 'error',
+    })
+  })
+
+  it('sentryBeforeSend 在没有 request.url 时原样返回(Server Action 等无 URL 的上报路径)', () => {
+    const event = { message: 'boom' }
+    expect(sentryBeforeSend(event as never, {} as never)).toBe(event)
   })
 })
