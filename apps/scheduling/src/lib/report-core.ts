@@ -1,4 +1,5 @@
 import 'server-only'
+import * as Sentry from '@sentry/nextjs'
 import type { AuthContext } from '@/auth/context'
 import { actorOwnsStudent } from '@/auth/scope'
 import { forTenant } from '@/db/tenant'
@@ -94,6 +95,7 @@ export async function approveReportCore(ctx: AuthContext, id: string): Promise<R
   try {
     await notifyReportPublishedCore(ctx, { id: row.id, studentId: row.studentId })
   } catch (e) {
+    Sentry.captureException(e)
     console.error('notify report published failed', e)
   }
   return row

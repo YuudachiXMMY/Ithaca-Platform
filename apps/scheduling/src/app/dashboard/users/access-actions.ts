@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/db'
 import { requireAuthContext } from '@/auth/context'
@@ -54,6 +55,7 @@ export async function updateAdminCapabilities(
     revalidatePath('/dashboard/users/access')
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('updateAdminCapabilities failed', {
       targetUserId,
       actorUserId: ctx.userId,

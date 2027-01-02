@@ -39,6 +39,7 @@
     "@fullcalendar/timegrid": "^6.1.21",
     "@modelcontextprotocol/server": "^2.0.0",
     "@react-pdf/renderer": "^4.9.0",
+    "@sentry/nextjs": "^11.29.0",
     "@t3-oss/env-nextjs": "0.13.11",
     "@touch4it/ical-timezones": "^1.9.0",
     "archiver": "^8.0.0",

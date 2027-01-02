@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
@@ -38,6 +39,7 @@ export async function provisionPortalAccount(
     revalidatePath('/dashboard/users')
     return { ok: true, ...res }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('provisionPortalAccount failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '开通登录失败' }
   }

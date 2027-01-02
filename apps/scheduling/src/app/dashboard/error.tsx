@@ -1,5 +1,6 @@
 'use client'
 
+import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 
 // Route-segment error boundary for the whole dashboard. Without it, ANY thrown error during a
@@ -17,6 +18,7 @@ export default function DashboardError({
 }) {
   useEffect(() => {
     // Surface the real error in the server/client logs for debugging (the UI stays generic).
+    Sentry.captureException(error)
     console.error(error)
   }, [error])
 

@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { z } from 'zod'
 import { inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -157,6 +158,7 @@ export async function exportStudents(): Promise<ExportResult> {
     console.error('exportStudents failed', e)
     // R3 review：无权限/未授予 exports 能力时应返回具体拒绝文案，不是笼统的"导出失败"。
     if (e instanceof AuthError) return { ok: false, error: '无权导出' }
+    Sentry.captureException(e)
     return { ok: false, error: '导出失败' }
   }
 }

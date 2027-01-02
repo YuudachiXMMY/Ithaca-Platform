@@ -1,5 +1,6 @@
 'use client'
 
+import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 
 // H10: route-segment error boundary for the (auth) segment (login / signup). Without it, an error
@@ -14,6 +15,7 @@ export default function AuthError({
   reset: () => void
 }) {
   useEffect(() => {
+    Sentry.captureException(error)
     console.error(error)
   }, [error])
 

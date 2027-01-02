@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { z } from 'zod'
 import { and, eq, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -95,7 +96,10 @@ export async function archiveCourse(id: string): Promise<CourseResult> {
     return { ok: true, course: row }
   } catch (e) {
     console.error('archiveCourse failed', e)
+    // 权限拒绝是预期的业务分支，不是真实异常——过滤掉再上报，否则每次误点都会在 Sentry 里
+    // 响一次(见 lib/errors.ts toPortalActionError 的同一模式)。
     if (e instanceof AuthError) return { ok: false, error: '无权归档该课程' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '归档失败' }
   }
 }
@@ -113,6 +117,7 @@ export async function restoreCourse(id: string): Promise<CourseResult> {
   } catch (e) {
     console.error('restoreCourse failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权恢复该课程' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '恢复失败' }
   }
 }

@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { headers } from 'next/headers'
 import { requireAuthContext } from '@/auth/context'
 import { isSuperAdmin } from '@/auth/staff-authz'
@@ -33,6 +34,7 @@ export async function impersonateAdmin(targetUserId: string): Promise<MutResult>
   try {
     await auth.api.impersonateUser({ body: { userId: targetUserId }, headers: await headers() })
   } catch (e) {
+    Sentry.captureException(e)
     console.error('impersonateAdmin: impersonateUser failed', {
       actorUserId: ctx.userId,
       targetUserId,
@@ -47,6 +49,7 @@ export async function impersonateAdmin(targetUserId: string): Promise<MutResult>
   try {
     await logAccessChange(ctx, { targetUserId, action: 'impersonate' })
   } catch (e) {
+    Sentry.captureException(e)
     console.error('impersonateAdmin: audit log write failed AFTER a real impersonation', {
       actorUserId: ctx.userId,
       targetUserId,
@@ -64,12 +67,14 @@ export async function stopImpersonating(): Promise<MutResult> {
   try {
     ctx = await requireAuthContext()
   } catch (e) {
+    Sentry.captureException(e)
     console.error('stopImpersonating: requireAuthContext failed', e)
     return { ok: false, error: '退出预览失败' }
   }
   try {
     await auth.api.stopImpersonating({ headers: await headers() })
   } catch (e) {
+    Sentry.captureException(e)
     console.error('stopImpersonating: stopImpersonating failed', {
       actorUserId: ctx.impersonatedBy,
       targetUserId: ctx.userId,
@@ -87,6 +92,7 @@ export async function stopImpersonating(): Promise<MutResult> {
         action: 'stop_impersonate',
       })
     } catch (e) {
+      Sentry.captureException(e)
       console.error(
         'stopImpersonating: audit log write failed AFTER session was already restored',
         {

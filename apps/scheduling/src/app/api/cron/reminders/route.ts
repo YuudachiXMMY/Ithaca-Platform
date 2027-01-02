@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { timingSafeEqual } from 'node:crypto'
 import { env } from '@/env'
 import { db } from '@/db'
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
       pruned += await pruneOldNotificationsCore(ctx, now)
     } catch (e) {
       // Per-tenant isolation: one bad tenant must not abort the whole batch.
+      Sentry.captureException(e)
       console.error('reminder scan failed', o.id, e)
       failed += 1
     }

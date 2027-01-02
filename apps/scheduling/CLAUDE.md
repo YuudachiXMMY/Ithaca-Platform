@@ -86,6 +86,7 @@ Next.js 16 App Router（React 19 · Turbopack · output: 'standalone'）
 | `src/lib/*` | 业务核心逻辑，一律是可单测的纯函数 / core 函数（见下） |
 | `src/lib/site/` | 官网控制台与写入端点的后端：`ingest-auth` `ingest-core` `admin-core` `campaigns-core` `recipients` `popup-active` `csv` `schemas` `authz` … |
 | `src/mcp/` | `register-tools.ts`（8 个 MCP 工具）+ `message.ts` |
+| `src/instrumentation.ts` + `src/instrumentation-client.ts` + `src/sentry.{server,edge}.config.ts` + `src/sentry-data-collection.ts` + `src/sentry-url-scrub.ts` | 运行时错误上报（Sentry）。`SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN` 未设就不初始化。Server Actions 的错误不走 `onRequestError`，已在各自 catch 块里手动补 `Sentry.captureException`（且要先过滤已知的 `BusinessError`/`AuthError`，否则正常的业务分支——权限拒绝、并发竞态——会被当异常上报）。三处 `Sentry.init` 共用 `sentry-data-collection.ts` 的 `dataCollection`，把 v11 比 v10 宽松得多的默认值（httpBodies 全量收集、databaseQueryData 默认 true、cookies 默认收集）收紧回去；但 `dataCollection` 管不到 URL **路径**本身——`/s/<token>`、`/sec/<token>`、`/api/calendar/<token>` 这类公开路由把 token 塞进路径段，靠 `sentry-url-scrub.ts` 的 `beforeSend` 清洗 |
 | `scripts/` | 运维与守卫脚本（见下） |
 | `drizzle/` | 29 个**单向**迁移 + `meta/`。`0026` 启用 RLS，`0027`+`0028` 把 token 解析收进 SECURITY DEFINER 函数 |
 | `tests/` | 100 个 vitest 单测 + `tests/e2e/` 的 19 个 Playwright spec |
@@ -242,6 +243,8 @@ Next.js 16 App Router（React 19 · Turbopack · output: 'standalone'）
 | `SMTP_*`（含 `SMTP_TLS_INSECURE`） | 群发路径回 **503**，而不是把每个收件人记成已送达 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD`（≥16） | seed 跳过并告警。但自助注册是关闭的，**首次部署漏了就没人能登录** —— 所以 docker-compose 用 `${ADMIN_EMAIL:?…}` 强制要求 |
 | `PLAYWRIGHT_CHROMIUM_PATH` / `CHROMIUM_NO_SANDBOX` | 用 Playwright 自带 Chromium；沙箱**保持开启**（只有字面量 `'true'` 才关，且需接受 ADR 0002 记录的风险） |
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_ENVIRONMENT` | 运行时错误上报（`src/instrumentation.ts` + `onRequestError`）完全不初始化——零行为变化，不是降级 |
+| `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | 仅构建期用；`next.config.ts` 跳过 `withSentryConfig` 包装，照常构建，只是生产报错没有 source map 还原行号 |
 | `PORTAL_EMAIL_DOMAIN` / `ADMIN_NAME` / `DEFAULT_ORG_*` | 用 zod 默认值 |
 
 `MINIMAX_BASE_URL` 有个坑已写在 `src/env.ts`：**中国区 key 必须配 `api.minimaxi.com`**

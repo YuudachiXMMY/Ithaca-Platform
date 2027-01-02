@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import postgres from 'postgres'
 import { RLS_ROLE_OPTIONS } from '@/db/rls-role'
 
@@ -72,6 +73,7 @@ async function probeDatabase(): Promise<boolean> {
     return true
   } catch (e) {
     // Keep the UI/response generic; log the real cause for operators.
+    Sentry.captureException(e)
     console.error('[health] database probe failed', e)
     return false
   } finally {

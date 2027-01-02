@@ -1,4 +1,5 @@
 import 'server-only'
+import * as Sentry from '@sentry/nextjs'
 import { z } from 'zod'
 import { and, eq, inArray } from 'drizzle-orm'
 import { DateTime } from 'luxon'
@@ -72,6 +73,7 @@ export async function runTool(fn: () => Promise<ReturnType<typeof ok> | ReturnTy
     // `.message` must never reach the model. Log those server-side and return a generic message. This
     // closes the residual leak where the old `return fail(e.message)` fallback forwarded ANY Error's text.
     if (e instanceof BusinessError) return fail(e.message)
+    Sentry.captureException(e)
     if (isDatabaseError(e)) console.error('[mcp] database error', e)
     else console.error('[mcp] unexpected error', e)
     return fail('操作失败，请稍后再试')

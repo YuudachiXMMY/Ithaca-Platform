@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { revalidatePath } from 'next/cache'
 import { AuthError, requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
@@ -40,6 +41,7 @@ export async function createPortalUser(input: CreatePortalUserInput): Promise<Cr
     revalidatePath('/dashboard/users')
     return { ok: true, ...res }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('createPortalUser failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '新建用户失败' }
   }
@@ -56,6 +58,7 @@ export async function linkPortalUser(input: LinkPortalUserInput): Promise<MutRes
     revalidatePath('/dashboard/users')
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('linkPortalUser failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '关联失败' }
   }
@@ -70,6 +73,7 @@ export async function unlinkPortalUser(userId: string, studentId: string): Promi
     revalidatePath('/dashboard/users')
     return { ok: true }
   } catch (e) {
+    Sentry.captureException(e)
     console.error('unlinkPortalUser failed', e)
     return { ok: false, error: e instanceof Error ? e.message : '解绑失败' }
   }
@@ -96,6 +100,7 @@ export async function updateUserInfo(
     // CWE-209: forward ONLY a BusinessError's message (safe by construction). A raw ZodError / DB fault must
     // never reach the client verbatim — collapse it to a generic fallback.
     if (e instanceof BusinessError) return { ok: false, error: e.message }
+    Sentry.captureException(e)
     return { ok: false, error: '保存失败' }
   }
 }
@@ -114,6 +119,7 @@ export async function setUserNote(targetUserId: string, note: string): Promise<M
     console.error('setUserNote failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权编辑该账号备注' }
     if (e instanceof BusinessError) return { ok: false, error: e.message }
+    Sentry.captureException(e)
     return { ok: false, error: '保存备注失败' }
   }
 }
@@ -132,6 +138,7 @@ export async function deactivatePortalUser(targetUserId: string): Promise<MutRes
   } catch (e) {
     console.error('deactivatePortalUser failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权停用该账号' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '停用失败' }
   }
 }
@@ -147,6 +154,7 @@ export async function reactivatePortalUser(targetUserId: string): Promise<MutRes
   } catch (e) {
     console.error('reactivatePortalUser failed', e)
     if (e instanceof AuthError) return { ok: false, error: '无权启用该账号' }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '启用失败' }
   }
 }
@@ -177,6 +185,7 @@ export async function exportParents(): Promise<ExportResult> {
     // R3 review：与 exportStudents/exportStaffRows 同一个漏洞，顺手一起修——无权限时应返回
     // "无权导出"，不是笼统的"导出失败"。
     if (e instanceof AuthError) return { ok: false, error: '无权导出' }
+    Sentry.captureException(e)
     return { ok: false, error: '导出失败' }
   }
 }

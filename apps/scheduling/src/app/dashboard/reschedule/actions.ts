@@ -1,9 +1,11 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { revalidatePath } from 'next/cache'
 import { requireAuthContext } from '@/auth/context'
 import { requirePermission } from '@/auth/authorize'
 import { requireAdminCapability } from '@/auth/admin-capability-gate'
+import { BusinessError } from '@/lib/errors'
 import {
   approveRescheduleRequestCore,
   rejectRescheduleRequestCore,
@@ -36,6 +38,12 @@ export async function approveRescheduleRequest(id: string): Promise<ApproveActio
     return res
   } catch (e) {
     console.error('approveRescheduleRequest failed', e)
+    // 并发审批的竞态(另一方先批准/拒绝，这边的 compare-and-set 落空)在 core 里表现为
+    // BusinessError('申请已处理')，是预期的业务分支——过滤掉再上报，否则每次正常竞态都会在
+    // Sentry 里响一次(同一模式见 lib/errors.ts toPortalActionError，以及 0cec6ce 对其余 6 个
+    // action 文件的修复)。
+    if (e instanceof BusinessError) return { ok: false, error: e.message }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '审批失败' }
   }
 }
@@ -53,6 +61,9 @@ export async function rejectRescheduleRequest(
     return { ok: true, request: row }
   } catch (e) {
     console.error('rejectRescheduleRequest failed', e)
+    // 同上：并发拒绝/批准竞态落空时 core 抛的是 BusinessError('申请已处理')，不是真实异常。
+    if (e instanceof BusinessError) return { ok: false, error: e.message }
+    Sentry.captureException(e)
     return { ok: false, error: e instanceof Error ? e.message : '拒绝失败' }
   }
 }

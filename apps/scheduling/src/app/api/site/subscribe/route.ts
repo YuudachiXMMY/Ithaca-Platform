@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { checkIngestSecret, checkIngestRateLimit } from '@/lib/site/ingest-auth'
 import { recordSubscribeCore, IngestValidationError } from '@/lib/site/ingest-core'
 
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
     if (e instanceof IngestValidationError) {
       return Response.json({ success: false, error: e.message }, { status: 400 })
     }
+    Sentry.captureException(e)
     console.error('[api/site/subscribe] 写入失败', e)
     return Response.json({ success: false, error: 'internal error' }, { status: 500 })
   }

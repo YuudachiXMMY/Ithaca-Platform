@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { headers } from 'next/headers'
 import { z } from 'zod'
 import { auth } from '@/auth/auth'
@@ -65,8 +66,10 @@ export async function changeOwnPassword(
     // Better Auth throws an APIError with body.code === 'INVALID_PASSWORD' when the current password is
     // wrong. Map it to a Chinese message instead of leaking the opaque code. Read defensively (the shape is
     // { status, body: { code, message } }) so a mock or a future shape change never throws here.
+    // A mistyped current password is an expected user error, not a bug — don't let it page anyone.
     const code = (e as { body?: { code?: string } })?.body?.code
     if (code === 'INVALID_PASSWORD') return { ok: false, error: '当前密码不正确' }
+    Sentry.captureException(e)
     return { ok: false, error: '修改密码失败，请稍后重试' }
   }
 }
